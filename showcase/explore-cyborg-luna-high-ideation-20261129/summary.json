@@ -1,0 +1,34 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex subscription CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": 34979200,
+    "completion_tokens": 142466,
+    "driver_turns": 1,
+    "evaluations": 13,
+    "model_calls": null,
+    "prompt_tokens": 35528992,
+    "reasoning_tokens": 67317,
+    "runtime_seconds": 4520.201799
+  },
+  "model": "gpt-6-luna",
+  "notes": [
+    "Stopped at 13 of 25 scored builds after three unchanged ideation rounds. Three of 5 native rigs passed. Run dips 15.9 mm below the floor between keys. Both gaits show foot sliding.",
+    "The first rig stopped before export because of a bone name mismatch. The second failed five clips on stretch limits. One static draft failed before scoring.",
+    "Image 01 shows the selected static model. Image 02 shows its native Run clip. The remaining strips are Jump from the rejected exports in submission order."
+  ],
+  "result": {
+    "gates_passed": 2,
+    "gates_total": 2,
+    "numeric_score": 0.5387
+  },
+  "schema_version": 1,
+  "scope": "One independent High run on the v9 cyborg. The fixed scope used a 25-build cap, patience of three and three consecutive ideation rounds without an accepted change.",
+  "title": "GPT-6 Luna High, Codex, cyborg (ideation)"
+}

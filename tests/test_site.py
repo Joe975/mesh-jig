@@ -92,6 +92,36 @@ def test_cyborg_library_shows_both_approved_views_of_five_motions():
         assert all('showcase/reference-cyborg-motion/' in ref['gif'] for ref in model.get('motionRefs', {}).values())
 
 
+def test_four_cyborg_high_benchmarks_keep_native_clips_and_approved_grids():
+    import html
+    import json
+    from mesh_jig import glb
+
+    section = PAGE.read_text(encoding="utf-8").split('<section id="cyborg">', 1)[1].split('</section>', 1)[0]
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
+    clips = ["idle", "walk", "run", "jump", "punch", "angry_face"]
+    cases = {
+        "astra": (19, .6086, .6115, 2),
+        "sol": (17, .6240, .6240, 3),
+        "terra": (15, .5232, .5253, 0),
+        "luna": (13, .5387, .5387, 1),
+    }
+    for builder, (count, score, best, diagnostics) in cases.items():
+        package = f"showcase/explore-cyborg-{builder}-high-ideation-20261129"
+        pick, = [p for p in picks if p["src"] == f"{package}/model-01.glb"]
+        assert (pick["builds"], pick["score"], pick["best"]) == (count, score, best)
+        assert pick["clipLabels"] == clips and pick["facts"]["stages"]["rig"]["passed"]
+        animated, static = (glb.read_glb(ROOT / package / f"model-{i:02}.glb")[0] for i in (1, 2))
+        assert [a["name"] for a in animated["animations"]] == clips
+        assert not static.get("animations")
+        assert list(pick["motionRefs"]) == clips[:-1]
+        for i, clip in enumerate(clips[:-1], 1):
+            assert pick["motionRefs"][clip]["gif"] == f"showcase/reference-cyborg-motion/animation-{i:02}.gif"
+        assert len(list((ROOT / package).glob("image-*.png"))) == 2 + diagnostics
+    terra = next(p for p in picks if "explore-cyborg-terra-high-ideation" in p["src"])
+    assert "lack planted feet" in terra["warning"] and "separate" in terra["warning"]
+
+
 def test_changelog_has_three_recent_and_twenty_collapsed_publishes():
     page = PAGE.read_text(encoding='utf-8')
     recent = page.split('<ol class="publish-recent"', 1)[1].split('</ol>', 1)[0]
