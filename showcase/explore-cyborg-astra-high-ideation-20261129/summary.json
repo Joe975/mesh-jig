@@ -1,0 +1,34 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex subscription CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": 42983168,
+    "completion_tokens": 65903,
+    "driver_turns": 1,
+    "evaluations": 19,
+    "model_calls": null,
+    "prompt_tokens": 43213255,
+    "reasoning_tokens": 21734,
+    "runtime_seconds": 3136.359549
+  },
+  "model": "gpt-6.2-astra",
+  "notes": [
+    "Stopped at 19 of 25 scored builds after three unchanged ideation rounds. Three of 5 native rigs passed. Run stays more upright than the reference. Jump has wider arms, and the punch lands below the reference's face-height line.",
+    "Both rejected rigs exceeded Jump's stretched-area limit. The first also exceeded the relative edge-length limit.",
+    "Image 01 shows the selected static model. Image 02 shows its native Run clip. The remaining strips are Jump from the rejected exports in submission order."
+  ],
+  "result": {
+    "gates_passed": 2,
+    "gates_total": 2,
+    "numeric_score": 0.6086
+  },
+  "schema_version": 1,
+  "scope": "One independent High run on the v9 cyborg. The fixed scope used a 25-build cap, patience of three and three consecutive ideation rounds without an accepted change.",
+  "title": "GPT-6.2 Astra High, Codex, cyborg (ideation)"
+}
