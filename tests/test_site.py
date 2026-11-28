@@ -69,6 +69,29 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
         assert set(model['motionRefs']) == {'run'} and model['facts']['stages']['rig']['passed']
 
 
+def test_cyborg_library_shows_both_approved_views_of_five_motions():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="cyborg">', 1)[1].split('</section>', 1)[0]
+    assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
+    assert section.index('id="cyborg-reference-animations"') > section.rindex('</figure></div></div>')
+    refs = [json.loads(html.unescape(value)) for value in re.findall(r'data-reference-preview="([^"]+)"', section)]
+    assert len(refs) == 10
+    for i, clip in enumerate(('Idle', 'Walk', 'Run', 'Jump', 'Punch'), 1):
+        grid, single = refs[2 * (i - 1):2 * i]
+        assert grid['gif'] == f'showcase/reference-cyborg-motion/animation-{i:02}.gif'
+        assert single['gif'] == f'showcase/reference-cyborg-single-motion-20261129/animation-{i:02}.gif'
+        for ref in (grid, single):
+            assert ref['caption'].startswith(clip) and 'AI-generated with MiniMax H3' in ref['caption']
+            assert all(ref[key] in PUBLIC and (ROOT / ref[key]).is_file() for key in ('gif', 'poster'))
+    models = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
+    for model in models:
+        assert 'angry_face' not in model.get('motionRefs', {})
+        assert all('showcase/reference-cyborg-motion/' in ref['gif'] for ref in model.get('motionRefs', {}).values())
+
+
 def test_changelog_has_three_recent_and_twenty_collapsed_publishes():
     page = PAGE.read_text(encoding='utf-8')
     recent = page.split('<ol class="publish-recent"', 1)[1].split('</ol>', 1)[0]
