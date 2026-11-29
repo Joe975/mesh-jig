@@ -49,7 +49,7 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
 
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="horse">', 1)[1].split('</section>', 1)[0]
-    assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
+    assert re.search(r'<img class="sheet"[^>]+>\s*(?:<p class=\"sheet-link\">.*?</p>\s*)?<div class="explore"', section)
     assert section.index('id="horse-reference-animations"') > section.rindex('</figure></div></div>')
     assert section.index('id="horse-reference-animations"') < section.index('Scores and build context')
     refs = [json.loads(html.unescape(value)) for value in re.findall(r'data-reference-preview="([^"]+)"', section)]
@@ -276,13 +276,22 @@ def test_stage_scorecards_and_the_leaderboard_preserve_missing_data():
     assert 'Not measured' in page and 'Unavailable' in page
 
 
+def test_horse_sheet_links_the_meadow_right_under_the_sheet():
+    section = PAGE.read_text(encoding='utf-8').split('<section id="horse">', 1)[1].split('</section>', 1)[0]
+    assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
+                     r'mesh-jig/horses/" data-umami-event="horse-meadow-open">Same horse, different rigs', section)
+    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 1
+
+
 def test_every_reference_sheet_leads_directly_to_its_explorer():
     sections = re.findall(r'<section id="([^"]+)">(.*?)</section>', PAGE.read_text(encoding='utf-8'), re.S)
     assert sections
     for name, body in sections:
         assert re.match(r'\s*<h2>[^<]+</h2>\s*<img class="sheet"', body), f'{name}: content before the sheet'
         gap = re.search(r'<img class="sheet"[^>]*>(.*?)<div class="explore"', body, re.S)
-        assert gap and not gap.group(1).strip(), f'{name}: a block was inserted between the sheet and viewer'
+        # only a one-line link to a page built on the subject may sit here (sheet_link in selection.json)
+        between = re.sub(r'^\s*<p class="sheet-link"><a [^>]+>[^<]+</a></p>', '', gap.group(1)) if gap else None
+        assert gap and not between.strip(), f'{name}: a block was inserted between the sheet and viewer'
         context = re.search(r'<details class="section-context">.*?</details>', body, re.S)
         if context:
             assert body.index(context.group(0)) > body.index('</figure></div></div>'), name
