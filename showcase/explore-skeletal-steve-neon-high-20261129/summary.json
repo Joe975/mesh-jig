@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 10.2347,
+    "kind": "estimated"
+  },
+  "driver": "Antigravity subscription CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": 25462227,
+    "completion_tokens": 312708,
+    "driver_turns": 12,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": 26037126,
+    "reasoning_tokens": 135468,
+    "runtime_seconds": 4211.741475
+  },
+  "model": "gemini-4-neon-high",
+  "notes": [
+    "Walk and idle passed the native contract. 2 of 2 rig submissions passed.",
+    "Sprint passed the native contract. 2 of 2 rig submissions passed.",
+    "The stagger keeps the shoulders high and its hands skim the floor. The sprint has a clearer reach, though the torso remains upright for a fast four-limbed gait.",
+    "The gallery uses core glTF lighting. The original GLB has extra specular or clearcoat settings."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7003
+  },
+  "schema_version": 1,
+  "scope": "One independent Antigravity subscription run on the v11 Skeletal Steve sheet. 5 scored meshes from 5 submissions. Runtime, usage and the API list-price estimate cover modelling and both motion stages. This run used the subscription quota with paid credit overages disabled.",
+  "title": "Gemini 4 Neon High on Skeletal Steve"
+}

@@ -1,0 +1,16 @@
+{
+  "files": {
+    "README.md": "608339b3fc820d652b1dcdef02cc5506730669ec36f57c6ac12af4d261479a40",
+    "image-01.png": "c35ee56de888c42417f08e5779fd643d87dedc3bc0d6a96b9dab3f58f43b8c8b",
+    "image-02.png": "a4143b7261b2449137a737699d8857c209da455aaf4984bba233b0e13c7dca25",
+    "image-03.png": "c00c97522d2c1fa34bc44edd1f65b1b85c97a7982611e358894adc943168e870",
+    "image-04.png": "c8a6525f6d40ea7f8d84bf2bb309989ba89c13e57921bef949b5506a6b67b6d7",
+    "image-05.png": "ce904eb734a2bfde0483bd2e59a203ee9e0d8f9d0b108bcdf0d7940b7fcc8c3a",
+    "model-01.glb": "dbef31ffb0187c8d66387b5d1479824ebc1a37247df6ff7b801471232fc4b7a3",
+    "model-02.glb": "fce81869ca7071e5509c540b8c0ddd466305ed21a249707c16e52739a4be496c",
+    "model-03.glb": "d148fa69f9cdba8630f57c6efac94714ddc923d3fe357d206a1750f7ef10221a",
+    "outline-front.png": "6653813bce69fca099da8ad6f19528efb1a4991a1278a42386269a3e080b350a",
+    "summary.json": "6093fae613f8ead736d63586d0273d727e48495d3f86058ad5895b8a9138a047"
+  },
+  "schema_version": 1
+}
