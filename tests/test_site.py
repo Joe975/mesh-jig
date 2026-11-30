@@ -75,7 +75,7 @@ def test_cyborg_library_shows_both_approved_views_of_five_motions():
 
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="cyborg">', 1)[1].split('</section>', 1)[0]
-    assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
+    assert re.search(r'<img class="sheet"[^>]+>\s*(?:<p class=\"sheet-link\">.*?</p>\s*)?<div class="explore"', section)
     assert section.index('id="cyborg-reference-animations"') > section.rindex('</figure></div></div>')
     refs = [json.loads(html.unescape(value)) for value in re.findall(r'data-reference-preview="([^"]+)"', section)]
     assert len(refs) == 10
@@ -280,7 +280,13 @@ def test_horse_sheet_links_the_meadow_right_under_the_sheet():
     section = PAGE.read_text(encoding='utf-8').split('<section id="horse">', 1)[1].split('</section>', 1)[0]
     assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
                      r'mesh-jig/horses/" data-umami-event="horse-meadow-open">Same horse, different rigs', section)
-    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 1
+    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 2
+
+
+def test_cyborg_sheet_links_the_sparring_gym_right_under_the_sheet():
+    section = PAGE.read_text(encoding='utf-8').split('<section id="cyborg">', 1)[1].split('</section>', 1)[0]
+    assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
+                     r'mesh-jig/cyborgs/" data-umami-event="cyborg-gym-open">Same cyborg, one punch', section)
 
 
 def test_every_reference_sheet_leads_directly_to_its_explorer():
