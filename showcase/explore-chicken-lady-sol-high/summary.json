@@ -1,0 +1,32 @@
+{
+  "completed": null,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": null,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "GPT-6.2 Sol High, Codex CLI",
+  "notes": [
+    "The flap GIF shows the additional loose-feather effect. The model has some denim creasing in deep poses."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.6861
+  },
+  "schema_version": 1,
+  "scope": "A23 visual selection from 25 measured candidates. 60,000 triangle cap, patience 3 and three ideation resets. Five verified clips.",
+  "title": "Chicken Lady by GPT-6.2 Sol High"
+}
