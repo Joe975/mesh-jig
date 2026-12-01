@@ -286,7 +286,7 @@ def test_horse_sheet_links_the_meadow_right_under_the_sheet():
 def test_cyborg_sheet_links_the_sparring_gym_right_under_the_sheet():
     section = PAGE.read_text(encoding='utf-8').split('<section id="cyborg">', 1)[1].split('</section>', 1)[0]
     assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
-                     r'mesh-jig/cyborgs/" data-umami-event="cyborg-gym-open">Same cyborg, one punch', section)
+                     r'mesh-jig/cyborgs/" data-umami-event="cyborg-gym-open">See them in the gym</a>', section)
 
 
 def test_every_reference_sheet_leads_directly_to_its_explorer():
