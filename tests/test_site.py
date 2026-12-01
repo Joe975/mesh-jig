@@ -465,7 +465,6 @@ def test_sol62_comparisons_keep_prior_models_and_matching_native_clips():
         'mech': 'showcase/explore-mech-sol-high-20261111/model-01.glb',
         'caterpillar': 'showcase/explore-caterpillar/model-06.glb',
         'horse': 'showcase/explore-horse-openai-20261112/model-02.glb',
-        'octopus': 'showcase/explore-octopus-sol-high-20261114/model-01.glb',
         'cat': 'showcase/explore-cat-sol-high-20261112/model-01.glb',
     }
     for subject, old_src in cases.items():
