@@ -274,6 +274,12 @@ showcase/explore-caterpillar/model-07.glb
 showcase/explore-caterpillar/model-08.glb
 showcase/explore-caterpillar/release.json
 showcase/explore-caterpillar/summary.json
+showcase/explore-chicken-lady-sol-high/README.md
+showcase/explore-chicken-lady-sol-high/animation-01.gif
+showcase/explore-chicken-lady-sol-high/model-01.glb
+showcase/explore-chicken-lady-sol-high/outline-front.png
+showcase/explore-chicken-lady-sol-high/release.json
+showcase/explore-chicken-lady-sol-high/summary.json
 showcase/explore-cyborg-astra-high-20261115/README.md
 showcase/explore-cyborg-astra-high-20261115/image-01.png
 showcase/explore-cyborg-astra-high-20261115/image-02.png
@@ -1223,6 +1229,11 @@ showcase/reference-caterpillar/model-03.glb
 showcase/reference-caterpillar/model-04.glb
 showcase/reference-caterpillar/release.json
 showcase/reference-caterpillar/summary.json
+showcase/reference-chicken-lady/README.md
+showcase/reference-chicken-lady/image-01.png
+showcase/reference-chicken-lady/image-02.png
+showcase/reference-chicken-lady/release.json
+showcase/reference-chicken-lady/summary.json
 showcase/reference-cyborg-motion/README.md
 showcase/reference-cyborg-motion/animation-01.gif
 showcase/reference-cyborg-motion/animation-02.gif
