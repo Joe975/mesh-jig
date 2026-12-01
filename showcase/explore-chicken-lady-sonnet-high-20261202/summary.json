@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 27,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 10512.0
+  },
+  "model": "Sonnet 5.5 High, Claude Code",
+  "notes": [
+    "Foot roll shows residual skate, and strong bends stretch local garment edges.",
+    "The GIF includes the separate loose-feather effect."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.6825
+  },
+  "schema_version": 1,
+  "scope": "One High-effort subscription run using the shared Chicken Lady contract. Wall time includes pauses.",
+  "title": "Chicken Lady \u2014 Sonnet 5.5 High"
+}
