@@ -714,3 +714,29 @@ def test_swallowtail_fly_pacing_keeps_its_duration_and_other_tracks():
                 for key in ('input', 'output'):
                     np.testing.assert_array_equal(glb.accessor(before, original, sampler[key]),
                                                   glb.accessor(after, revised, sampler[key]))
+
+
+def test_chicken_lady_deliveries_link_to_their_own_sealed_flap_playback():
+    import html
+    import json
+
+    from PIL import Image
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="chicken-lady">', 1)[1].split('</section>', 1)[0]
+    assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
+    assert len(picks) == 11 and len({pick['src'] for pick in picks}) == 11
+    slug = r'explore-chicken-lady-([a-z]+)-high(?:-20261202)?'
+    assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in picks} == {
+        'astra', 'carbon', 'fable', 'haiku', 'hydrogen', 'luna', 'neon', 'opus', 'sol', 'sonnet', 'terra',
+    }
+    for pick in picks:
+        assert pick['animated'] and pick['facts']['stages']['rig']['passed']
+        assert set(pick['facts']['stages']['clips']) == {'idle', 'walk', 'run', 'jump', 'flap'}
+        prefix = pick['src'].rsplit('/', 1)[0]
+        assert pick['flapPreview'] == prefix + '/animation-01.gif'
+        assert {pick['src'], pick['flapPreview'], prefix + '/release.json'} <= PUBLIC
+        with Image.open(ROOT / pick['flapPreview']) as image:
+            assert image.n_frames > 1
+        assert not pick.get('motionRefs')
