@@ -727,16 +727,25 @@ def test_chicken_lady_deliveries_link_to_their_own_sealed_flap_playback():
     assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     assert len(picks) == 11 and len({pick['src'] for pick in picks}) == 11
-    slug = r'explore-chicken-lady-([a-z]+)-high(?:-20261202)?'
+    slug = r'explore-chicken-lady-([a-z]+)-high(?:-2026120[24])?'
     assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in picks} == {
         'astra', 'carbon', 'fable', 'haiku', 'hydrogen', 'luna', 'neon', 'opus', 'sol', 'sonnet', 'terra',
     }
     for pick in picks:
         assert pick['animated'] and pick['facts']['stages']['rig']['passed']
-        assert set(pick['facts']['stages']['clips']) == {'idle', 'walk', 'run', 'jump', 'flap'}
+        dialogue = re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
+        expected = {'idle', 'walk', 'run', 'jump', 'flap'}
+        if dialogue:
+            expected.add('talk')
+            assert pick['toon']['selected'] == 'ink'
+            assert {p['kind'] for p in pick['toon']['looks']} == {'cel','wash','ink'}
+            assert pick['facts']['triangles'] <= 60000
+            assert set(pick['motionRefs']) == {'talk'}
+        assert set(pick['facts']['stages']['clips']) == expected
         prefix = pick['src'].rsplit('/', 1)[0]
         assert pick['flapPreview'] == prefix + '/animation-01.gif'
         assert {pick['src'], pick['flapPreview'], prefix + '/release.json'} <= PUBLIC
         with Image.open(ROOT / pick['flapPreview']) as image:
             assert image.n_frames > 1
-        assert not pick.get('motionRefs')
+        if not dialogue:
+            assert not pick.get('toon') and not pick.get('motionRefs')
