@@ -716,7 +716,7 @@ def test_swallowtail_fly_pacing_keeps_its_duration_and_other_tracks():
                                                   glb.accessor(after, revised, sampler[key]))
 
 
-def test_chicken_lady_deliveries_link_to_their_own_sealed_flap_playback():
+def test_chicken_lady_feathers_play_inside_each_native_viewer():
     import html
     import json
 
@@ -726,6 +726,10 @@ def test_chicken_lady_deliveries_link_to_their_own_sealed_flap_playback():
     section = page.split('<section id="chicken-lady">', 1)[1].split('</section>', 1)[0]
     assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
+    tracks = json.loads((ROOT / 'site/chicken-feathers.json').read_text(encoding='utf-8'))
+    assert set(tracks) == {p['src'] for p in picks}
+    assert 'Watch flap with loose feathers' not in page and 'flapPreview' not in page
+    assert "import('./chicken-feathers.js')" in page
     assert len(picks) == 11 and len({pick['src'] for pick in picks}) == 11
     slug = r'explore-chicken-lady-([a-z]+)-high(?:-2026120[24])?'
     assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in picks} == {
@@ -743,9 +747,14 @@ def test_chicken_lady_deliveries_link_to_their_own_sealed_flap_playback():
             assert set(pick['motionRefs']) == {'talk'}
         assert set(pick['facts']['stages']['clips']) == expected
         prefix = pick['src'].rsplit('/', 1)[0]
-        assert pick['flapPreview'] == prefix + '/animation-01.gif'
-        assert {pick['src'], pick['flapPreview'], prefix + '/release.json'} <= PUBLIC
-        with Image.open(ROOT / pick['flapPreview']) as image:
-            assert image.n_frames > 1
+        effect = tracks[pick['src']]
+        assert {pick['src'], effect['texture'], prefix + '/release.json'} <= PUBLIC
+        with Image.open(ROOT / effect['texture']) as image:
+            assert image.mode == 'RGBA'
+        assert len(effect['tracks']) == 3
+        for keys in effect['tracks']:
+            assert len(keys) >= 2 and .39 <= keys[0][0] < keys[-1][0] <= 1.8
+            assert all(a[0] < b[0] for a,b in zip(keys,keys[1:]))
+            assert all(k[4] > 0 and k[5] > 0 and 0 <= k[7] <= 1 for k in keys)
         if not dialogue:
             assert not pick.get('toon') and not pick.get('motionRefs')
