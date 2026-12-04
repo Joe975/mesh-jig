@@ -1,0 +1,32 @@
+{
+  "completed": null,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex",
+  "effort": null,
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": null,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "GPT-6, Codex",
+  "notes": [
+    "The T. rex slides at 10 Hz speed updates. The Godot slope and 60 Hz blend checks passed."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6481
+  },
+  "schema_version": 1,
+  "scope": "One visual selection from five measured static builds, with three verified skeletal clips",
+  "title": "Tyrannosaurus rex from GPT-6, Codex"
+}

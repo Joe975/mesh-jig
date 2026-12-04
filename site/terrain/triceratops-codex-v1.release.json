@@ -1,0 +1,8 @@
+{
+  "format": "mesh-jig terrain release",
+  "version": 1,
+  "files": {
+    "triceratops-codex-v1.json": "214ba2006306d92b564e96f1f18f4806617e9f62454393c7b6d2770d32f816d9"
+  },
+  "glb_sha256": "e4c962cd766664bd9eab5177c8106d086b7b368a240f3f4777bd719cb809886d"
+}

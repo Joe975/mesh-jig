@@ -78,6 +78,18 @@
       "model": "showcase/explore-cat-fable52-high-open-20261120/model-01.glb",
       "sha256": "a72bf7405cba06fd885b49771345062a4134015054ec931af19a2418a0814bb6",
       "glb_sha256": "ca2c77ee32328463bc6cd24b1ebd41c8963552ffab2feb3913fc56c51f4d6e1a"
+    },
+    "tyrannosaurus-rex-codex-v1": {
+      "data": "tyrannosaurus-rex-codex-v1.json",
+      "model": "showcase/explore-tyrannosaurus-rex-codex-20261205/model-01.glb",
+      "sha256": "806258b4090905755851da0a2f08d9652262615ad94c628bd618e1a594100824",
+      "glb_sha256": "1bd7df1254846ad86387c86e3d3d9dd3fbe0c303bac17077afc3c8504383fff2"
+    },
+    "triceratops-codex-v1": {
+      "data": "triceratops-codex-v1.json",
+      "model": "showcase/explore-triceratops-codex-20261205/model-01.glb",
+      "sha256": "214ba2006306d92b564e96f1f18f4806617e9f62454393c7b6d2770d32f816d9",
+      "glb_sha256": "e4c962cd766664bd9eab5177c8106d086b7b368a240f3f4777bd719cb809886d"
     }
   }
 }
