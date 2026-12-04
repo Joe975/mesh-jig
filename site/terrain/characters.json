@@ -90,6 +90,18 @@
       "model": "showcase/explore-triceratops-codex-20261205/model-01.glb",
       "sha256": "214ba2006306d92b564e96f1f18f4806617e9f62454393c7b6d2770d32f816d9",
       "glb_sha256": "e4c962cd766664bd9eab5177c8106d086b7b368a240f3f4777bd719cb809886d"
+    },
+    "tyrannosaurus-rex-codex-v2": {
+      "data": "tyrannosaurus-rex-codex-v2.json",
+      "model": "showcase/explore-tyrannosaurus-rex-codex-motion-20261205/model-01.glb",
+      "sha256": "f236800cd41164cd4d22fa9ef6a84b0f38d557c5cadcacab23369dce16f5f9ce",
+      "glb_sha256": "aeb7605a1a4b8f56293bebd79004ce382b335cef067fb86097ac8e7faf472d10"
+    },
+    "triceratops-codex-v2": {
+      "data": "triceratops-codex-v2.json",
+      "model": "showcase/explore-triceratops-codex-motion-20261205/model-01.glb",
+      "sha256": "2ea4181d6cc2e39fa19b9e01df4e5e147711989650b54b20649eeddffca3d1ca",
+      "glb_sha256": "d159225a156d937a914da037583b4431d23582c8d6887f926fc4ddbba3afa4ee"
     }
   }
 }

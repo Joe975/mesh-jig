@@ -1,0 +1,8 @@
+{
+  "format": "mesh-jig terrain release",
+  "version": 1,
+  "files": {
+    "tyrannosaurus-rex-codex-v2.json": "f236800cd41164cd4d22fa9ef6a84b0f38d557c5cadcacab23369dce16f5f9ce"
+  },
+  "glb_sha256": "aeb7605a1a4b8f56293bebd79004ce382b335cef067fb86097ac8e7faf472d10"
+}
