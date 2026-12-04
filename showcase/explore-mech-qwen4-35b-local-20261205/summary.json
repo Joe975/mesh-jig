@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 137442,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 73,
+    "prompt_tokens": 2213534,
+    "reasoning_tokens": null,
+    "runtime_seconds": 2630.7
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. Selected rig passed its native checks. 4 of 12 rig submissions passed. The gait review still finds no sustained floor contact. Walk and Run float above the rest ground, and Jump does not settle onto the floor. The native gate checks penetration, edge stretching, duration, and motion bounds. The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.4898
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen mech brief.",
+  "title": "Qwen4-35B-A3B, local: mech"
+}
