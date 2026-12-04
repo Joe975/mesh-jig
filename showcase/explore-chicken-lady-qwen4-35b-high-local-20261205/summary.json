@@ -1,0 +1,36 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 357045,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 90,
+    "prompt_tokens": 3231323,
+    "reasoning_tokens": null,
+    "runtime_seconds": 3416.7
+  },
+  "model": "Qwen4-35B-A3B, local (high)",
+  "notes": [
+    "5 of 5 requested static evaluations. Selected rig passed its native checks. 6 of 9 rig submissions passed.",
+    "Flap lifts 138 mm and returns to the floor. Run and Flap stretch edges up to 5.39x and 6.40x. Run has stiff arm swing and Flap uses shallow lateral strokes. The static build has boxy pockets and a compact tail.",
+    "Thinking caps per reply were 16,384 tokens for modelling and 12,288 for rigging and animation.",
+    "The mesh builder received 2 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5792
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen chicken-lady brief.",
+  "title": "Qwen4-35B-A3B, local (high): chicken-lady"
+}
