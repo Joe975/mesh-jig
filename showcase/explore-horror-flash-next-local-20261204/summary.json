@@ -1,0 +1,32 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 359448,
+    "driver_turns": null,
+    "evaluations": 2,
+    "model_calls": 131,
+    "prompt_tokens": 6252145,
+    "reasoning_tokens": null,
+    "runtime_seconds": 4344.6
+  },
+  "model": "Qwen3.8 Flash Next, local",
+  "notes": [
+    "Static resemblance 0.269 falls short of 0.400. 2 of 5 requested static evaluations. Experimental rig failed its native checks. 0 of 12 submissions passed. Earlier a03 revision. Sprint and leap reach 3.20x and 5.29x edge stretch. The leap sinks 126 mm into the floor at landing. The builder received a prompt to submit its first draft."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 1,
+    "numeric_score": 0.3907
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the original six-limbed horror brief.",
+  "title": "Qwen3.8 Flash Next, local: six-limbed horror"
+}
