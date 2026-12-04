@@ -21,6 +21,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # Already-public GitHub-generated commits. Pin their full identities rather than
 # permitting private author/committer emails on new commits. See the source publication record.
 REVIEWED_PUBLIC_MERGES = frozenset({
+    "77d8f3742324d03a2f7db0052df27ea369c47680",  # PR 71, verified against the reviewed Download GLB tree
+    "2281f648ea56680826f048281be313c529a5ad47",  # PR 70, verified against the reviewed Swallowtail Orchard tree
     'a922d6b4bbc1810a60f42dbca6d413a42aa3fb9e',  # PR #25, Skeletal Steve, 23 Nov 2026 (Joe approved, 25 Nov)
     '65698d7815880d7983000db9c93d03d137f8e82d',
     '3add64f8e6b51ee53f257d3b0328069f5ff3b366',

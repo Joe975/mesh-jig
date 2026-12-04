@@ -269,7 +269,7 @@ def test_terrain_characters_are_lazy_anonymous_and_bound_to_their_public_models(
     registry=json.loads((ROOT/'site/terrain/characters.json').read_text(encoding='utf-8'))
     assert {'horror-v1','horse-astra-v1','horse-fable-v1',
             'cyborg-astra62-high-video-v1'} <= set(registry['characters'])
-    expected_legs = {'cyborg': 2, 'horse': 4, 'horror': 6, 'swordsman': 2, 'cat': 2}
+    expected_legs = {'cyborg': 2, 'horse': 4, 'horror': 6, 'swordsman': 2, 'cat': 2, 'tyrannosaurus': 2, 'triceratops': 4}
     for key, row in registry['characters'].items():
         raw=(ROOT/'site/terrain'/row['data']).read_bytes();data=json.loads(raw)
         assert data['version']==2
@@ -306,7 +306,7 @@ def test_horse_sheet_links_the_meadow_right_under_the_sheet():
     section = PAGE.read_text(encoding='utf-8').split('<section id="horse">', 1)[1].split('</section>', 1)[0]
     assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
                      r'mesh-jig/horses/" data-umami-event="horse-meadow-open">Same horse, different rigs', section)
-    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 2
+    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 4
 
 
 def test_cyborg_sheet_links_the_sparring_gym_right_under_the_sheet():
@@ -388,10 +388,16 @@ def test_the_page_stays_light():
     added = octopus.group(0) if octopus else ''
     cyborg = re.search(r'<section id="cyborg">.*?</section>', page, re.S)
     cyborg_section = cyborg.group(0) if cyborg else ''
-    assert _shown_bytes(page.replace(added, '').replace(cyborg_section, ''), ROOT) < 50_000_000
+    dinosaur_sections = re.findall(r'<section id="(?:tyrannosaurus-rex|triceratops)">.*?</section>', page, re.S)
+    other = page.replace(added, '').replace(cyborg_section, '')
+    for section in dinosaur_sections:
+        other = other.replace(section, '')
+    assert len(dinosaur_sections) == 2
+    assert _shown_bytes(other, ROOT) < 50_000_000
+    assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 5_000_000
     assert _shown_bytes(added, ROOT) < 15_000_000
     assert _shown_bytes(cyborg_section, ROOT) < 6_000_000
-    assert _shown_bytes(page, ROOT) < 71_000_000
+    assert _shown_bytes(page, ROOT) < 76_000_000
 
 
 def test_gallery_byte_accounting_counts_only_shown_assets(tmp_path):
@@ -804,3 +810,19 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
             assert all(k[4] > 0 and k[5] > 0 and 0 <= k[7] <= 1 for k in keys)
         if not dialogue:
             assert not pick.get('toon') and not pick.get('motionRefs')
+
+
+def test_the_dinosaurs_link_to_the_clearing_and_offer_downloads():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    for subject, action in (('tyrannosaurus-rex', 'roar'), ('triceratops', 'head-toss')):
+        section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
+        assert 'https://ourweirdfuture.dev/experiments/mesh-jig/dinosaurs/' in section
+        assert section.count('class="glb-download" download>Download GLB') == 2
+        picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+        sol = next(p for p in picks if p['model'] == 'GPT-6.2 Sol High, Codex')
+        assert sol['src'] in PUBLIC
+        assert sol['facts']['stages']['rig']['passed'] is True
+        assert set(sol['facts']['stages']['clips']) == {'idle', 'walk', action}
