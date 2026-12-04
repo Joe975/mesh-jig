@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 117134,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 55,
+    "prompt_tokens": 1515694,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1229.3999999999999
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "Static resemblance 0.255 falls short of 0.400. 5 of 5 requested static evaluations. Experimental rig failed its native checks. 0 of 12 submissions passed. Both clips reach 4.76x edge stretch against a 2.5x limit. The feet float during the sprint."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 1,
+    "numeric_score": 0.3537
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the original six-limbed horror brief.",
+  "title": "Qwen4-35B-A3B, local: six-limbed horror"
+}
