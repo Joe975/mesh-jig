@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 170441,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 74,
+    "prompt_tokens": 3178237,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1936.5
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. Missed static checks. Colour zones in place 0.359 (min 0.4). Resemblance 0.356 (min 0.4). Selected rig passed its native checks. 3 of 12 rig submissions passed. The final jump has a deeper tuck and a visible landing. Walk and Run dip below the floor by 8 mm and 11 mm between keys. Attack is a short arm sweep with the sword sheathed. The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 3,
+    "numeric_score": 0.5594
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen ninja brief.",
+  "title": "Qwen4-35B-A3B, local: ninja"
+}
