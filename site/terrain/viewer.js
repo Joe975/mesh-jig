@@ -74,7 +74,7 @@ export async function createTerrain(host,glbURL,options={}) {
     resizeObserver=new ResizeObserver(()=>{const w=viewport.clientWidth,h=viewport.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();render();});resizeObserver.observe(viewport);
     document.addEventListener('visibilitychange',wake);
     renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();if(!disposed){status.textContent='Graphics paused. Return to clips and retry the terrain demo.';playing=false;cancelAnimationFrame(raf);}});
-    Object.assign(api,{play(name){mode=name;reset();},pause(){playing=false;button('pause').textContent='Play';},snapshot,sample,restore,timings:()=>structuredClone(samples),setParameter(key,value){const info=settings[key];if(!info||!Number.isFinite(value)||value<info.min||value>info.max)throw new Error('Invalid parameter');const i=Object.keys(settings).indexOf(key),input=host.querySelectorAll('.terrain-knobs input')[i];input.value=value;input.oninput();},step(dt){advance(dt);render();}});
+    Object.assign(api,{supports:name=>name==='all'||Object.hasOwn(data.runtime.clips,name),play(name){mode=name;reset();},pause(){playing=false;button('pause').textContent='Play';},snapshot,sample,restore,timings:()=>structuredClone(samples),setParameter(key,value){const info=settings[key];if(!info||!Number.isFinite(value)||value<info.min||value>info.max)throw new Error('Invalid parameter');const i=Object.keys(settings).indexOf(key),input=host.querySelectorAll('.terrain-knobs input')[i];input.value=value;input.oninput();},step(dt){advance(dt);render();}});
     host.terrain=api;updateStatus();wake();return api;
   } catch(error){api.dispose();throw error;}
 

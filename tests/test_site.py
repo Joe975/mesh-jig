@@ -270,7 +270,7 @@ def test_terrain_characters_are_lazy_anonymous_and_bound_to_their_public_models(
     import json
     page=PAGE.read_text(encoding='utf-8')
     assert 'All animations' in page and 'main.play(defaultAnimation(' in page
-    assert "import('./terrain/viewer.js')" in page
+    assert "import('./terrain/viewer.js?v=2')" in page
     assert '<script type="module" src="terrain/viewer.js"' not in page
     registry=json.loads((ROOT/'site/terrain/characters.json').read_text(encoding='utf-8'))
     assert {'horror-v1','horse-astra-v1','horse-fable-v1',
@@ -823,7 +823,7 @@ def test_the_dinosaurs_link_to_the_clearing_and_offer_downloads():
     import json
 
     page = PAGE.read_text(encoding='utf-8')
-    for subject, action in (('tyrannosaurus-rex', 'roar'), ('triceratops', 'head-toss')):
+    for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
         section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
         assert 'https://ourweirdfuture.dev/experiments/mesh-jig/dinosaurs/' in section
         assert section.count('class="glb-download" download>Download GLB') == 2
@@ -831,4 +831,6 @@ def test_the_dinosaurs_link_to_the_clearing_and_offer_downloads():
         sol = next(p for p in picks if p['model'] == 'GPT-6.2 Sol High, Codex')
         assert sol['src'] in PUBLIC
         assert sol['facts']['stages']['rig']['passed'] is True
-        assert set(sol['facts']['stages']['clips']) == {'idle', 'walk', action}
+        assert set(sol['facts']['stages']['clips']) == {'idle', 'walk', action, attack, 'recoil', 'charge-aim', 'dodge', 'turn-left', 'turn-right'}
+        assert all(not sol['facts']['stages']['clips'][name]['metrics']['loop']
+                   for name in ('turn-left', 'turn-right', 'charge-aim', 'dodge'))
