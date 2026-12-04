@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 174511,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 78,
+    "prompt_tokens": 3239046,
+    "reasoning_tokens": null,
+    "runtime_seconds": 2285.0
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. 2 of 2 requested separate prop evaluations. Missed static checks. Colour zones in place 0.416 (min 0.6). Resemblance 0.365 (min 0.6). Vest colour placement 0.512 (min 0.6). Selected rig passed its native checks. 3 of 12 rig submissions passed.",
+    "The Guard keeps both hands apart. The Chop stays below overhead, the spin cuts diagonally and the Taunt tip hovers. Attack Run is upright with the blade carried out to the side. Both later attempts at a two-handed Guard exceeded the edge-stretch limit.",
+    "The mesh builder received 4 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 3,
+    "gates_total": 6,
+    "numeric_score": 0.4862
+  },
+  "schema_version": 1,
+  "scope": "Separate character and prop modelling runs, then one rigging run on the frozen five-clip brief.",
+  "title": "Qwen4-35B-A3B, local: anime-swordsman"
+}

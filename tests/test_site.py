@@ -212,9 +212,12 @@ def test_swordsman_only_offers_the_current_shared_contract():
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="anime-swordsman">', 1)[1].split('</section>', 1)[0]
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
-    assert [pick['model'] for pick in picks] == ['GPT-6.2 Sol high, Codex', 'GPT-6.2 Astra high, Codex']
+    local_names = ['Qwen4-35B-A3B, local', 'Qwen3.8 Flash Next, local']
+    retained = [pick for pick in picks if pick['model'] not in local_names]
+    local_picks = [pick for pick in picks if pick['model'] in local_names]
+    assert [pick['model'] for pick in retained] == ['GPT-6.2 Sol high, Codex', 'GPT-6.2 Astra high, Codex']
     names = ['guard', 'overhead_chop', 'spinning_horizontal_slash', 'taunt', 'attack_run']
-    for pick in picks:
+    for pick in retained:
         assert pick['clipLabels'] == names
         assert pick['score'] is None and pick['best'] is None and pick['builds'] is None
         assert pick['facts']['stages']['rig']['passed'] is True
@@ -227,7 +230,23 @@ def test_swordsman_only_offers_the_current_shared_contract():
         raw = (ROOT / pick['src']).read_bytes()
         length = struct.unpack_from('<I', raw, 12)[0]
         assert len(json.loads(raw[20:20+length])['animations']) == len(names)
-    assert 'heel dips 6.9 mm' in picks[0]['warning'] and 'crossguard intersections' in picks[1]['warning']
+    assert sorted(pick['model'] for pick in local_picks) == sorted(local_names[:len(local_picks)])
+    for pick in local_picks:
+        assert pick['src'] in PUBLIC and pick['provider'] == 'Alibaba (Qwen)'
+        assert 'terrain' not in pick and 'motionRefs' not in pick
+        if pick['animated']:
+            assert pick['clipLabels'] == names
+            raw = (ROOT / pick['src']).read_bytes()
+            length = struct.unpack_from('<I', raw, 12)[0]
+            native = json.loads(raw[20:20+length])['animations']
+            assert [animation['name'] for animation in native] == [
+                'guard', 'overhead_chop', 'spinning_slash', 'taunt', 'attack_run']
+            clips = pick['facts']['stages']['clips']
+            assert list(clips) == names
+            assert [clips[name]['metrics']['seconds'] for name in names] == [2, 3, 2.3, 4.4, 2]
+        else:
+            assert 'No playable rig' in pick['warning']
+    assert 'heel dips 6.9 mm' in retained[0]['warning'] and 'crossguard intersections' in retained[1]['warning']
     for slug in ('explore-anime-swordsman-astra-high-20261116',
                  'explore-anime-swordsman-sol62-high-20261118',
                  'explore-anime-swordsman-qwen38-local-high-20261119',
