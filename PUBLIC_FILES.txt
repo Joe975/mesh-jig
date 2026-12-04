@@ -267,6 +267,15 @@ showcase/explore-caterpillar-neon-high-20261125/model-01.glb
 showcase/explore-caterpillar-neon-high-20261125/model-02.glb
 showcase/explore-caterpillar-neon-high-20261125/release.json
 showcase/explore-caterpillar-neon-high-20261125/summary.json
+showcase/explore-caterpillar-qwen4-35b-local-20261205/README.md
+showcase/explore-caterpillar-qwen4-35b-local-20261205/animation-01.gif
+showcase/explore-caterpillar-qwen4-35b-local-20261205/image-01.png
+showcase/explore-caterpillar-qwen4-35b-local-20261205/image-02.png
+showcase/explore-caterpillar-qwen4-35b-local-20261205/image-03.png
+showcase/explore-caterpillar-qwen4-35b-local-20261205/model-01.glb
+showcase/explore-caterpillar-qwen4-35b-local-20261205/outline-front.png
+showcase/explore-caterpillar-qwen4-35b-local-20261205/release.json
+showcase/explore-caterpillar-qwen4-35b-local-20261205/summary.json
 showcase/explore-caterpillar-sol62-high-20261118/README.md
 showcase/explore-caterpillar-sol62-high-20261118/image-01.png
 showcase/explore-caterpillar-sol62-high-20261118/image-02.png
