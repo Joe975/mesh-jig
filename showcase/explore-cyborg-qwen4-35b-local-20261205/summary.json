@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 158008,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 75,
+    "prompt_tokens": 3899861,
+    "reasoning_tokens": null,
+    "runtime_seconds": 2087.8
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. Experimental rig failed its native checks. 0 of 12 rig submissions passed.",
+    "Angry Face passed individually, and every clip met the floor limit. The five body clips stretch the mesh by 4.79x to 23.73x against a 2.50x limit. The shoulders and arms pull apart in motion, and Punch raises the mechanical arm outward instead of reaching forward.",
+    "The mesh builder received 4 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 2,
+    "gates_total": 2,
+    "numeric_score": 0.4879
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen cyborg brief.",
+  "title": "Qwen4-35B-A3B, local: cyborg"
+}
