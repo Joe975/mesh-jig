@@ -754,15 +754,29 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     tracks = json.loads((ROOT / 'site/chicken-feathers.json').read_text(encoding='utf-8'))
-    assert set(tracks) == {p['src'] for p in picks}
+    local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high')}
+    local_names.add('Qwen3.8 Flash Next, local')
+    original_picks = [pick for pick in picks if pick['model'] not in local_names]
+    local_picks = [pick for pick in picks if pick['model'] in local_names]
+    assert set(tracks) == {p['src'] for p in original_picks}
+    assert len({pick['src'] for pick in picks}) == len(picks)
+    assert len({pick['model'] for pick in local_picks}) == len(local_picks)
+    for pick in local_picks:
+        assert pick['provider'] == 'Alibaba (Qwen)' and pick['src'] in PUBLIC
+        if pick['animated']:
+            clips = pick['facts']['stages']['clips']
+            assert set(clips) == {'idle', 'walk', 'run', 'jump', 'flap'}
+            assert [clips[name]['metrics']['seconds'] for name in ('idle', 'walk', 'run', 'jump', 'flap')] == [2, 1, .7, 1.1, 1.8]
+        else:
+            assert 'No playable rig' in pick['warning']
     assert 'Watch flap with loose feathers' not in page and 'flapPreview' not in page
     assert "import('./chicken-feathers.js')" in page
-    assert len(picks) == 11 and len({pick['src'] for pick in picks}) == 11
+    assert len(original_picks) == 11
     slug = r'explore-chicken-lady-([a-z]+)-high(?:-2026120[24])?'
-    assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in picks} == {
+    assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in original_picks} == {
         'astra', 'carbon', 'fable', 'haiku', 'hydrogen', 'luna', 'neon', 'opus', 'sol', 'sonnet', 'terra',
     }
-    for pick in picks:
+    for pick in original_picks:
         assert pick['animated'] and pick['facts']['stages']['rig']['passed']
         dialogue = re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
         expected = {'idle', 'walk', 'run', 'jump', 'flap'}
