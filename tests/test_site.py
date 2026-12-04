@@ -59,7 +59,12 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
         assert 'AI-generated with MiniMax H3' in ref['caption']
         assert all(ref[key] in PUBLIC and (ROOT / ref[key]).is_file() for key in ('gif', 'poster'))
     models = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
-    assert sum('motionRefs' in model for model in models) == 4
+    assert sum('motionRefs' in model for model in models) == 5
+    qwen = next(model for model in models
+                if model['src'] == 'showcase/explore-horse-qwen4-35b-local-20261204/model-01.glb')
+    assert set(qwen['motionRefs']) == {'run'}
+    assert qwen['clipLabels'] == ['idle', 'walk', 'run', 'jump', 'rear_up']
+    assert qwen['facts']['stages']['rig']['passed'] is False
     assert all('reference-horse-gallop-20261115/' in model['motionRefs']['run']['gif']
                for model in models if 'motionRefs' in model)
     for key, count, score, best in (('astra', 17, .8377, .8393), ('sol', 14, .8357, .8365)):
