@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 363205,
+    "driver_turns": null,
+    "evaluations": 3,
+    "model_calls": 113,
+    "prompt_tokens": 6096364,
+    "reasoning_tokens": null,
+    "runtime_seconds": 4498.1
+  },
+  "model": "Qwen3.8 Flash Next, local",
+  "notes": [
+    "3 of 5 requested static evaluations. Experimental rig failed its native checks. 0 of 10 rig submissions passed.",
+    "The third scored mesh closed the ear tips and tail gap. Rounded ears and stocky legs still differ from the artwork. Walk and Rear Up pass their individual checks. All five clips meet the deformation limits. Idle, Run and Jump dip 28.4, 76.5 and 87.5 mm below the floor against an 8 mm allowance. Run has short steps with no sampled suspension. Jump lifts about 80 mm.",
+    "The mesh builder received 5 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7233
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen horse brief.",
+  "title": "Qwen3.8 Flash Next, local: horse"
+}
