@@ -857,6 +857,18 @@ showcase/explore-horse-fable-medium-gallop-20261115/image-01.png
 showcase/explore-horse-fable-medium-gallop-20261115/model-01.glb
 showcase/explore-horse-fable-medium-gallop-20261115/release.json
 showcase/explore-horse-fable-medium-gallop-20261115/summary.json
+showcase/explore-horse-flash-next-local-20261205/README.md
+showcase/explore-horse-flash-next-local-20261205/animation-01.gif
+showcase/explore-horse-flash-next-local-20261205/image-01.png
+showcase/explore-horse-flash-next-local-20261205/image-02.png
+showcase/explore-horse-flash-next-local-20261205/image-03.png
+showcase/explore-horse-flash-next-local-20261205/image-04.png
+showcase/explore-horse-flash-next-local-20261205/image-05.png
+showcase/explore-horse-flash-next-local-20261205/image-06.png
+showcase/explore-horse-flash-next-local-20261205/model-01.glb
+showcase/explore-horse-flash-next-local-20261205/outline-front.png
+showcase/explore-horse-flash-next-local-20261205/release.json
+showcase/explore-horse-flash-next-local-20261205/summary.json
 showcase/explore-horse-hydrogen-high-20261114/README.md
 showcase/explore-horse-hydrogen-high-20261114/model-01.glb
 showcase/explore-horse-hydrogen-high-20261114/release.json
@@ -1769,6 +1781,10 @@ site/terrain/runtime.js
 site/terrain/sky.js
 site/terrain/swordsman-qwen38.json
 site/terrain/swordsman-qwen38.release.json
+site/terrain/triceratops-codex-v1.json
+site/terrain/triceratops-codex-v1.release.json
+site/terrain/tyrannosaurus-rex-codex-v1.json
+site/terrain/tyrannosaurus-rex-codex-v1.release.json
 site/terrain/vendor/LICENSE
 site/terrain/vendor/addons/controls/OrbitControls.js
 site/terrain/vendor/addons/loaders/GLTFLoader.js
@@ -1973,7 +1989,3 @@ tools/build_publish_history.py
 tools/check_publication.py
 tools/scrub_home_paths.py
 tools/terrain_schema.py
-site/terrain/tyrannosaurus-rex-codex-v1.json
-site/terrain/tyrannosaurus-rex-codex-v1.release.json
-site/terrain/triceratops-codex-v1.json
-site/terrain/triceratops-codex-v1.release.json
