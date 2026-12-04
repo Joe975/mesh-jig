@@ -23,7 +23,9 @@ def test_cloud_canyon_reuses_gallery_glbs_and_umami_property():
     assert (scene / 'index.html').read_text(encoding='utf-8').count(tracker) == 1
     roster = json.loads((scene / 'flock.json').read_text(encoding='utf-8'))
     assert len(roster) == 10
-    assert {member['src'] for member in roster} == {'../' + pick['src'] for pick in picks}
+    local_names = {'Qwen4-35B-A3B, local', 'Qwen3.8 Flash Next, local'}
+    flock_picks = [pick for pick in picks if pick['model'] not in local_names]
+    assert {member['src'] for member in roster} == {'../' + pick['src'] for pick in flock_picks}
     assert all((ROOT / member['src'][3:]).is_file() for member in roster)
     cloud_data = json.loads((scene / 'clouds.json').read_text(encoding='utf-8'))
     grid = gzip.decompress(base64.b64decode(cloud_data['gzip'], validate=True))
@@ -632,6 +634,9 @@ def test_swallowtail_gallery_maps_each_clip_in_native_order():
     for pick in picks:
         path = pick['src']
         assert path in PUBLIC
+        if pick['model'] in {'Qwen4-35B-A3B, local', 'Qwen3.8 Flash Next, local'} and not pick['animated']:
+            assert 'No playable rig' in pick['warning'] and 'motionRefs' not in pick
+            continue
         raw = (ROOT / path).read_bytes()
         size = struct.unpack_from('<I', raw, 12)[0]
         native = [animation['name'] for animation in json.loads(raw[20:20+size])['animations']]

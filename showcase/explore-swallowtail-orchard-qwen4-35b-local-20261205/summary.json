@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 119717,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 57,
+    "prompt_tokens": 1456247,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1217.7
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. Selected rig passed its native checks. 3 of 12 rig submissions passed.",
+    "The lavender body and garden read clearly. The wing forks and streamers simplify the artwork. Feed shows a shallow gape, dips through the floor, and has local edge stretch up to 4.01\u00d7. Smile and Wink moves the eye but reads subtly, with 6.05\u00d7 local edge stretch. The three flight clips return to their starting poses. Nine sparse source morph accessors were expanded into equivalent dense arrays so the rig validator could read the source.",
+    "The mesh builder received 4 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.2541
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen swallowtail-orchard brief.",
+  "title": "Qwen4-35B-A3B, local: swallowtail-orchard"
+}
