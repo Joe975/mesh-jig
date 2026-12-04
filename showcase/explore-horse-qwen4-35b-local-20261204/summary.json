@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 141212,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 117,
+    "prompt_tokens": 4341858,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1726.8
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "5 of 5 requested static evaluations. Experimental rig failed its native checks. 0 of 12 rig submissions passed. Run stretches edges up to 6.13 times. Jump dips 32.3 mm through the floor. Rear Up lifts the hind hooves instead of the forelegs. Run used the original six-view gallop reference."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6956
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen horse brief.",
+  "title": "Qwen4-35B-A3B, local: horse"
+}
