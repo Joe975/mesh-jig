@@ -892,3 +892,22 @@ def test_astra_t_rex_is_a_downloadable_diagnostic_with_its_visual_failure():
     clips = astra['facts']['stages']['clips']
     assert set(clips) == {'idle', 'walk', 'roar', 'charge-aim', 'dodge'}
     assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}
+
+
+def test_each_sol_clearing_upgrade_has_a_separate_ten_clip_download():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    for subject in ('tyrannosaurus-rex', 'triceratops'):
+        section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
+        picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+        previous = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Sol High, Codex')
+        upgrade = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Sol High, Codex with clearing upgrades')
+        assert upgrade['src'] != previous['src']
+        assert upgrade['src'] in PUBLIC and (ROOT / upgrade['src']).is_file()
+        old_clips = previous['facts']['stages']['clips']
+        new_clips = upgrade['facts']['stages']['clips']
+        assert set(new_clips) == set(old_clips) | {'run'}
+        assert new_clips['run']['metrics']['loop']
+        assert upgrade['facts']['stages']['rig']['passed']
