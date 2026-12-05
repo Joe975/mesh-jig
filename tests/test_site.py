@@ -844,6 +844,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
     neon_label = 'Gemini 4 Neon High, Antigravity'
     astra_label = 'GPT-6.2 Astra High, Codex'
     fable_label = 'Claude Fable 5.2 High, Claude Code'
+    fable_expanded = f'{fable_label} with clearing clips'
     sol_alias = 'gpt-6-2-sol-high-codex-with-clearing-upgrades'
     for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
         section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
@@ -859,6 +860,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         expected = [
             (sol_label, sol_path, sol_alias),
             (fable_label, f'showcase/explore-{subject}-fable-high-20261206/model-01.glb'),
+            (fable_expanded, f'showcase/explore-{subject}-fable-clearing-20261206/model-01.glb'),
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
         if subject == 'tyrannosaurus-rex':
@@ -900,5 +902,11 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             assert {animation['name'] for animation in animations} == clips
             stages = pick['facts']['stages']
             assert set(stages['clips']) == clips
+            if pick['model'] == fable_expanded:
+                added = {name for name, clip in stages['clips'].items() if clip.get('added')}
+                assert added == {'run', attack, 'recoil', 'turn-left', 'turn-right'}
+                assert 'authored later for the fight scene' in pick['warning']
+            elif pick['model'] == fable_label:
+                assert not any(clip.get('added') for clip in stages['clips'].values())
             assert stages['rig']['passed'] is True
             assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
