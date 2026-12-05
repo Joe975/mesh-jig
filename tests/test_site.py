@@ -850,11 +850,18 @@ def test_dinosaur_gallery_offers_clearing_variants_and_original_astra_t_rex():
         assert section.count('class="glb-download" download>Download GLB') == 2
         picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
         sol_path = f'showcase/explore-{subject}-sol-run-20261205/model-01.glb'
-        neon_path = f'showcase/explore-{subject}-neon-clearing-20261205/model-01.glb'
+        neon_path = (
+            'showcase/explore-tyrannosaurus-rex-neon-native-20261205/model-01.glb'
+            if subject == 'tyrannosaurus-rex'
+            else f'showcase/explore-{subject}-neon-clearing-20261205/model-01.glb'
+        )
         expected = [
             (sol_label, sol_path, sol_alias),
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
+        if subject == 'tyrannosaurus-rex':
+            neon = next(pick for pick in picks if pick['model'] == neon_label)
+            assert 'All 10 clips are native Neon builds' in neon['warning']
         if subject == 'triceratops':
             expected.append((astra_label,
                              'showcase/explore-triceratops-astra-clearing-20261205/model-01.glb',
