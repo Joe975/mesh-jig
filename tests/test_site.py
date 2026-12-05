@@ -872,3 +872,23 @@ def test_astra_clearing_download_retains_the_native_benchmark_option():
     assert set(extended) == set(original) | admitted
     assert {name: extended[name] for name in original} == original
     assert all(extended[name]['passed'] and not extended[name]['metrics']['loop'] for name in admitted)
+
+
+def test_astra_t_rex_is_a_downloadable_diagnostic_with_its_visual_failure():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="tyrannosaurus-rex">', 1)[1].split('</section>', 1)[0]
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+    default_model = re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1)
+    assert default_model == 'showcase/explore-tyrannosaurus-rex-codex-motion-20261205/model-01.glb'
+    astra = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
+    assert astra['src'] == 'showcase/explore-tyrannosaurus-rex-astra-high-20261205/model-01.glb'
+    assert astra['src'] in PUBLIC and (ROOT / astra['src']).is_file()
+    assert 'Roar failed visual review' in astra['warning']
+    assert astra['facts']['stages']['rig']['passed'] is True
+    assert not astra.get('terrain')
+    clips = astra['facts']['stages']['clips']
+    assert set(clips) == {'idle', 'walk', 'roar', 'charge-aim', 'dodge'}
+    assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}

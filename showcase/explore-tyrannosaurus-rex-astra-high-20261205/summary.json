@@ -1,0 +1,33 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 22,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 13746.3
+  },
+  "model": "GPT-6.2 Astra High, Codex",
+  "notes": [
+    "Experimental rig. The Roar failed visual review because the jaw stayed nearly closed. All five clips are available.",
+    "The selected rig passed numeric checks. The last rig attempt exceeded edge-stretch limits in Charge Aim and Roar."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7223
+  },
+  "schema_version": 1,
+  "scope": "One subscription run with 22 scored builds and five native clips in the selected diagnostic rig",
+  "title": "Tyrannosaurus rex from GPT-6.2 Astra High, Codex"
+}
