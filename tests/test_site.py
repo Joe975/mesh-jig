@@ -912,3 +912,24 @@ def test_each_sol_clearing_upgrade_has_a_separate_ten_clip_download():
         assert set(new_clips) == set(old_clips) | {'run'}
         assert new_clips['run']['metrics']['loop']
         assert upgrade['facts']['stages']['rig']['passed']
+
+
+def test_neon_t_rex_has_separate_native_and_clearing_downloads():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="tyrannosaurus-rex">', 1)[1].split('</section>', 1)[0]
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+    label = 'Gemini 4 Neon High, Antigravity'
+    native = next(pick for pick in picks if pick['model'] == label)
+    expanded = next(pick for pick in picks if pick['model'] == label + ' with clearing clips')
+    assert native['src'] != expanded['src']
+    assert all(pick['src'] in PUBLIC and (ROOT / pick['src']).is_file() for pick in (native, expanded))
+    original = native['facts']['stages']['clips']
+    extra = expanded['facts']['stages']['clips']
+    assert set(original) == {'idle', 'walk', 'roar'}
+    assert set(extra) - set(original) == {'bite', 'charge-aim', 'dodge', 'recoil', 'run', 'turn-left', 'turn-right'}
+    assert {name: extra[name] for name in original} == original
+    assert all(clip['passed'] for clip in extra.values())
+    assert 'later clips' in expanded['warning']
