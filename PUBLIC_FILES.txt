@@ -1465,6 +1465,13 @@ showcase/explore-triceratops-codex-motion-20261205/model-01.glb
 showcase/explore-triceratops-codex-motion-20261205/outline-front.png
 showcase/explore-triceratops-codex-motion-20261205/release.json
 showcase/explore-triceratops-codex-motion-20261205/summary.json
+showcase/explore-triceratops-neon-clearing-20261205/README.md
+showcase/explore-triceratops-neon-clearing-20261205/image-01.png
+showcase/explore-triceratops-neon-clearing-20261205/image-02.png
+showcase/explore-triceratops-neon-clearing-20261205/model-01.glb
+showcase/explore-triceratops-neon-clearing-20261205/outline-front.png
+showcase/explore-triceratops-neon-clearing-20261205/release.json
+showcase/explore-triceratops-neon-clearing-20261205/summary.json
 showcase/explore-triceratops-sol-run-20261205/README.md
 showcase/explore-triceratops-sol-run-20261205/image-01.png
 showcase/explore-triceratops-sol-run-20261205/model-01.glb

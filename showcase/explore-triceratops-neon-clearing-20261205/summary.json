@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Antigravity CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": 40198594,
+    "completion_tokens": 1019392,
+    "driver_turns": null,
+    "evaluations": 23,
+    "model_calls": null,
+    "prompt_tokens": 1992279,
+    "reasoning_tokens": null,
+    "runtime_seconds": 24366.3
+  },
+  "model": "Gemini 4 Neon High, Antigravity",
+  "notes": [
+    "Idle, Walk and Head Toss are native Neon clips. Seven later clips were authored for the clearing."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7286
+  },
+  "schema_version": 1,
+  "scope": "Original Neon mesh and three preserved clips with seven later clearing clips",
+  "title": "Triceratops from Gemini 4 Neon High, Antigravity with clearing clips"
+}
