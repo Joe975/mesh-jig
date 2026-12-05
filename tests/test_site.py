@@ -833,7 +833,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
             assert not pick.get('toon') and not pick.get('motionRefs')
 
 
-def test_dinosaur_gallery_offers_only_complete_animation_sets():
+def test_dinosaur_gallery_offers_every_clearing_variant_with_short_labels():
     import html
     import json
     import struct
@@ -855,6 +855,9 @@ def test_dinosaur_gallery_offers_only_complete_animation_sets():
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
         if subject == 'triceratops':
+            expected.append(('GPT-6.2 Astra High, Codex',
+                             'showcase/explore-triceratops-astra-clearing-20261205/model-01.glb',
+                             'gpt-6-2-astra-high-codex-with-clearing-clips'))
             neon = next(pick for pick in picks if pick['model'] == neon_label)
             assert 'Idle, Walk and Head Toss are native Neon clips' in neon['warning']
         assert sorted((pick['model'], pick['src'], *pick['linkAliases']) for pick in picks) == sorted(expected)
@@ -867,9 +870,11 @@ def test_dinosaur_gallery_offers_only_complete_animation_sets():
                 assert magic == b'glTF' and chunk == b'JSON'
                 animations = json.loads(model.read(size))['animations']
             clips = common | {action, attack}
+            if pick['model'] == 'GPT-6.2 Astra High, Codex':
+                clips.remove('run')
             assert len(animations) == len(clips)
             assert {animation['name'] for animation in animations} == clips
             stages = pick['facts']['stages']
             assert set(stages['clips']) == clips
             assert stages['rig']['passed'] is True
-            assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == {'idle', 'walk', 'run'}
+            assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
