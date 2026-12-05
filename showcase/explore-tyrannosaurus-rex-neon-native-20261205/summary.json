@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Antigravity CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 2,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "Gemini 4 Neon High, Antigravity",
+  "notes": [
+    "Updated sculpt with separate articulated jaw, palate, tongue and 46 teeth built for all 10 clips. All 10 clips are native Neon builds passing the rig contract (0.00% to 0.31% stretch)."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7151
+  },
+  "schema_version": 1,
+  "scope": "Follow-up update from the 20-build Neon T. rex: 2 sculpt evaluations and 3 native 10-clip rig builds",
+  "title": "Tyrannosaurus rex from Gemini 4 Neon High, Antigravity (native 10-clip update)"
+}
