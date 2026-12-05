@@ -325,7 +325,7 @@ def test_horse_sheet_links_the_meadow_right_under_the_sheet():
     section = PAGE.read_text(encoding='utf-8').split('<section id="horse">', 1)[1].split('</section>', 1)[0]
     assert re.search(r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a href="https://ourweirdfuture\.dev/experiments/'
                      r'mesh-jig/horses/" data-umami-event="horse-meadow-open">Same horse, different rigs', section)
-    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 4
+    assert PAGE.read_text(encoding='utf-8').count('class="sheet-link"') == 5
 
 
 def test_cyborg_sheet_links_the_sparring_gym_right_under_the_sheet():
@@ -782,7 +782,6 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
 
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="chicken-lady">', 1)[1].split('</section>', 1)[0]
-    assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     tracks = json.loads((ROOT / 'site/chicken-feathers.json').read_text(encoding='utf-8'))
     local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
@@ -904,3 +903,15 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
                     assert 'no cavity or teeth' in pick['warning']
             assert stages['rig']['passed'] is True
             assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
+
+
+def test_chicken_sheet_links_to_the_parkour_circuit():
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="chicken-lady">', 1)[1].split('</section>', 1)[0]
+    assert re.search(
+        r'<img class="sheet"[^>]+>\s*<p class="sheet-link"><a '
+        r'href="https://ourweirdfuture\.dev/experiments/mesh-jig/chickens/" '
+        r'data-umami-event="chicken-circuit-open">'
+        r'Watch the Chicken Lady parkour circuit</a></p>\s*<div class="explore"',
+        section,
+    )
