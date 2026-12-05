@@ -1485,6 +1485,13 @@ showcase/explore-tyrannosaurus-rex-astra-high-20261205/model-01.glb
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/outline-front.png
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/release.json
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/summary.json
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/README.md
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/image-01.png
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/image-02.png
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/model-01.glb
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/outline-front.png
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/release.json
+showcase/explore-tyrannosaurus-rex-astra-native-20261205/summary.json
 showcase/explore-tyrannosaurus-rex-codex-20261205/README.md
 showcase/explore-tyrannosaurus-rex-codex-20261205/image-01.png
 showcase/explore-tyrannosaurus-rex-codex-20261205/model-01.glb

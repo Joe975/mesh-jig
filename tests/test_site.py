@@ -833,7 +833,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
             assert not pick.get('toon') and not pick.get('motionRefs')
 
 
-def test_dinosaur_gallery_offers_clearing_variants_and_original_astra_t_rex():
+def test_dinosaur_gallery_offers_reviewed_animation_sets():
     import html
     import json
     import struct
@@ -869,7 +869,7 @@ def test_dinosaur_gallery_offers_clearing_variants_and_original_astra_t_rex():
             neon = next(pick for pick in picks if pick['model'] == neon_label)
             assert 'Idle, Walk and Head Toss are native Neon clips' in neon['warning']
         else:
-            expected.append((astra_label, 'showcase/explore-tyrannosaurus-rex-astra-high-20261205/model-01.glb'))
+            expected.append((astra_label, 'showcase/explore-tyrannosaurus-rex-astra-native-20261205/model-01.glb'))
         assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
@@ -880,11 +880,11 @@ def test_dinosaur_gallery_offers_clearing_variants_and_original_astra_t_rex():
                 assert magic == b'glTF' and chunk == b'JSON'
                 animations = json.loads(model.read(size))['animations']
             clips = common | {action, attack}
-            if pick['model'] == astra_label:
+            if pick['model'] == astra_label and subject == 'triceratops':
                 clips.remove('run')
-                if subject == 'tyrannosaurus-rex':
-                    clips = {'idle', 'walk', 'roar', 'charge-aim', 'dodge'}
-                    assert 'Roar failed visual review' in pick['warning']
+            if pick['model'] == astra_label and subject == 'tyrannosaurus-rex':
+                assert 'All ten native Astra clips passed' in pick['warning']
+                assert 'Roar failed visual review' not in pick['warning']
             assert len(animations) == len(clips)
             assert {animation['name'] for animation in animations} == clips
             stages = pick['facts']['stages']
