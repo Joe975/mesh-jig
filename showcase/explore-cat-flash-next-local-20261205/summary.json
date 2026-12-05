@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 323725,
+    "driver_turns": null,
+    "evaluations": 2,
+    "model_calls": 98,
+    "prompt_tokens": 5829275,
+    "reasoning_tokens": null,
+    "runtime_seconds": 4217.5
+  },
+  "model": "Qwen3.8 Flash Next, local",
+  "notes": [
+    "2 of 5 requested static evaluations. Missed static checks. Face colour placement 0.278 (min 0.6). Left-patch colour placement 0.367 (min 0.6). Right-eye colour placement 0.225 (min 0.6). Tail overlap 0.212 (min 0.5). Landmark:patch. Landmark:righteye. Landmark:buckle. Visibility:righteye:front. Selected rig passed its native checks. 3 of 9 rig submissions passed.",
+    "The rounded tail and separate paws improve the first draft. The patch is oversized and the lower body shell obscures some of the foot swing. Walk and Run read as brisk in-place steps with some foot slide and little forward lean. Run peaks at 2.33\u00d7 local stretch and clears the floor briefly. Jump peaks near 230 mm and returns to its starting pose.",
+    "The mesh builder received 6 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 11,
+    "gates_total": 19,
+    "numeric_score": 0.5379
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen cat brief.",
+  "title": "Qwen3.8 Flash Next, local: cat"
+}
