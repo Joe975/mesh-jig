@@ -1465,6 +1465,12 @@ showcase/explore-triceratops-codex-motion-20261205/model-01.glb
 showcase/explore-triceratops-codex-motion-20261205/outline-front.png
 showcase/explore-triceratops-codex-motion-20261205/release.json
 showcase/explore-triceratops-codex-motion-20261205/summary.json
+showcase/explore-triceratops-fable-clearing-20261206/README.md
+showcase/explore-triceratops-fable-clearing-20261206/image-01.png
+showcase/explore-triceratops-fable-clearing-20261206/model-01.glb
+showcase/explore-triceratops-fable-clearing-20261206/outline-front.png
+showcase/explore-triceratops-fable-clearing-20261206/release.json
+showcase/explore-triceratops-fable-clearing-20261206/summary.json
 showcase/explore-triceratops-fable-high-20261206/README.md
 showcase/explore-triceratops-fable-high-20261206/image-01.png
 showcase/explore-triceratops-fable-high-20261206/model-01.glb
@@ -1510,6 +1516,12 @@ showcase/explore-tyrannosaurus-rex-codex-motion-20261205/model-01.glb
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/outline-front.png
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/release.json
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/summary.json
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/README.md
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/image-01.png
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/model-01.glb
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/outline-front.png
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/release.json
+showcase/explore-tyrannosaurus-rex-fable-clearing-20261206/summary.json
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/README.md
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/image-01.png
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/model-01.glb
