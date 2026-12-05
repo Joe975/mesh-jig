@@ -1,0 +1,16 @@
+{
+  "files": {
+    "README.md": "8d4904d2fcefed8e4246ede41f16effd5503976a2c927a56a8b84e375dc4b869",
+    "animation-01.gif": "bbc67df0a2ff6f2dcac7f0e297a03611eb5ea7a50427770b9e9769095f52abe5",
+    "image-01.png": "c5dee955bf87536ed9802fb9aa7616a3ea237f5f429b11d48cccf148f59231e6",
+    "image-02.png": "7345b25770b962ddae0286b13a22a8ca43d36d81b08221c0664cbc3e54816b76",
+    "image-03.png": "f580eb876576bfeee420393b222a5c5ab0e8a9366240019e87272933ac37ce88",
+    "image-04.png": "2a612772b78511f7b286ff63d89987570a662c7c1d3ee78ee4264e7ab82da765",
+    "image-05.png": "9b0afa13ea868ab4013b6221dac3f64b4455b9a5a8987a19f9f57cbaac6924c6",
+    "image-06.png": "a79890bb4f927d3c476dfda2925e5554ee69c1b8b21fd6382da9430aa0c328c3",
+    "model-01.glb": "bd8058313271725565150e67de5945cfb32749d76d063f87bf3e3f6f0cf7c4e3",
+    "outline-front.png": "e7070ebc0c95354472f5650d1224601c47eec827c7dcce432c0a94dc4ca24939",
+    "summary.json": "ec765785f7b0ef83f26b90ac8f23adce3160d2e301bf92ed22de78f4c1ffbdd8"
+  },
+  "schema_version": 1
+}
