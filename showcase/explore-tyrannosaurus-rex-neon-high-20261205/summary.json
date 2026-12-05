@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Antigravity CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": 37278046,
+    "completion_tokens": 897971,
+    "driver_turns": null,
+    "evaluations": 20,
+    "model_calls": null,
+    "prompt_tokens": 1864417,
+    "reasoning_tokens": null,
+    "runtime_seconds": 22603.4
+  },
+  "model": "Gemini 4 Neon High, Antigravity",
+  "notes": [
+    "Three native clips. The Roar raises the head and opens the jaw slightly, showing small upper teeth."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7162
+  },
+  "schema_version": 1,
+  "scope": "One subscription run with 20 scored builds and three native clips",
+  "title": "Tyrannosaurus rex from Gemini 4 Neon High, Antigravity"
+}
