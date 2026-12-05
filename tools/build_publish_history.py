@@ -59,11 +59,18 @@ def selection_title(subject, label, model, current):
 
 
 def model_content(model):
-    """Camera framing and the derived texture caption do not publish a model."""
+    """Camera framing and derived captions do not publish a model."""
     content = dict(model)
     content.pop('framing', None)
     facts = dict(content.pop('facts', None) or {})
     facts.pop('texture', None)
+    if model['model'].startswith('Qwen4-35B-A3B, local'):
+        facts.pop('cost', None)
+        stages = dict(facts.get('stages') or {})
+        if 'efficiency' in stages:
+            stages['efficiency'] = {key: value for key, value in stages['efficiency'].items()
+                                    if key not in ('total_usd', 'cost_basis', 'kind')}
+            facts['stages'] = stages
     if facts:
         content['facts'] = facts
     return content

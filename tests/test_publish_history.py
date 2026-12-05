@@ -92,6 +92,20 @@ def test_camera_and_texture_caption_updates_do_not_publish_a_model():
     ]
 
 
+def test_electricity_estimate_does_not_republish_local_qwen4():
+    label = 'Qwen4-35B-A3B, local'
+    before, after = (history.Gallery(gallery([label])) for _ in range(2))
+    usage = {'stages': {'model': {'completion': 100_000}}}
+    before.models['cat', label]['facts'] = {
+        'cost': 'none (local model)', 'stages': {'efficiency': {**usage, 'kind': 'No provider charges'}}}
+    after.models['cat', label]['facts'] = {
+        'cost': 'US$0.004 est. GPU electricity', 'stages': {'efficiency': {
+            **usage, 'total_usd': .0035, 'kind': 'Estimated GPU electricity', 'cost_basis': 'gpu_electricity'}}}
+    assert history.content_links(before, after, after) == []
+    after.models['cat', label]['src'] = 'new-model.glb'
+    assert len(history.content_links(before, after, after)) == 1
+
+
 def test_missing_marker_fails_without_changing_page(tmp_path):
     page = tmp_path / 'index.html'
     page.write_text('unchanged', encoding='utf-8')
