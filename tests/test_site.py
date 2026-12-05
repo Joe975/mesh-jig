@@ -771,7 +771,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     assert re.search(r'<img class="sheet"[^>]+>\s*<div class="explore"', section)
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     tracks = json.loads((ROOT / 'site/chicken-feathers.json').read_text(encoding='utf-8'))
-    local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high')}
+    local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
     local_names.add('Qwen3.8 Flash Next, local')
     original_picks = [pick for pick in picks if pick['model'] not in local_names]
     local_picks = [pick for pick in picks if pick['model'] in local_names]

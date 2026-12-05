@@ -1,0 +1,36 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig local visual and rig agents",
+  "effort": "xhigh",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 481629,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": 53,
+    "prompt_tokens": 1594226,
+    "reasoning_tokens": null,
+    "runtime_seconds": 4318.7
+  },
+  "model": "Qwen4-35B-A3B, local (xhigh)",
+  "notes": [
+    "5 of 5 requested static evaluations. Selected rig passed its native checks. 3 of 6 rig submissions passed.",
+    "The selected fifth mesh scored 0.5525. It has a continuous bib, attached cuffs and a clearer arm pose. The second scored 0.5552 with a visibly segmented bib. In Flap, two shoulder strokes lift both feet to about 290 mm and land cleanly. Peak sampled stretch is 1.97\u00d7 in Flap and 4.49\u00d7 at the Run tail base. Flap ends with the arms slightly spread, about 26 mm from the starting pose. The native xhigh preset uses the same caps as high.",
+    "Thinking caps per reply were 16,384 tokens for modelling and 12,288 for rigging and animation.",
+    "The mesh builder received 5 coordinator notes.",
+    "The rig builder received diagnostic feedback."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5525
+  },
+  "schema_version": 1,
+  "scope": "One modelling run and one rigging run on the frozen chicken-lady brief.",
+  "title": "Qwen4-35B-A3B, local (xhigh): chicken-lady"
+}
