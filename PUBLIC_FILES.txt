@@ -1453,6 +1453,12 @@ showcase/explore-triceratops-codex-motion-20261205/model-01.glb
 showcase/explore-triceratops-codex-motion-20261205/outline-front.png
 showcase/explore-triceratops-codex-motion-20261205/release.json
 showcase/explore-triceratops-codex-motion-20261205/summary.json
+showcase/explore-triceratops-sol-run-20261205/README.md
+showcase/explore-triceratops-sol-run-20261205/image-01.png
+showcase/explore-triceratops-sol-run-20261205/model-01.glb
+showcase/explore-triceratops-sol-run-20261205/outline-front.png
+showcase/explore-triceratops-sol-run-20261205/release.json
+showcase/explore-triceratops-sol-run-20261205/summary.json
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/README.md
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/image-01.png
 showcase/explore-tyrannosaurus-rex-astra-high-20261205/image-02.png
@@ -1472,6 +1478,13 @@ showcase/explore-tyrannosaurus-rex-codex-motion-20261205/model-01.glb
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/outline-front.png
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/release.json
 showcase/explore-tyrannosaurus-rex-codex-motion-20261205/summary.json
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/README.md
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/image-01.png
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/image-02.png
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/model-01.glb
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/outline-front.png
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/release.json
+showcase/explore-tyrannosaurus-rex-sol-run-20261205/summary.json
 showcase/pirate-cat-opus/README.md
 showcase/pirate-cat-opus/image-01.png
 showcase/pirate-cat-opus/model-01.glb

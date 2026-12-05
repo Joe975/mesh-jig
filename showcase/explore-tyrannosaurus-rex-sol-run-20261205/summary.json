@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": null,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "GPT-6.2 Sol High, Codex",
+  "notes": [
+    "The original static evaluation score is shown. Added a heavy 1.2-second run loop.",
+    "Added upper and lower teeth, palate and tongue in the existing articulated jaw."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6481
+  },
+  "schema_version": 1,
+  "scope": "The published Sol model and nine preserved clips with a later authored run",
+  "title": "Tyrannosaurus rex from GPT-6.2 Sol High with the later clearing upgrade"
+}
