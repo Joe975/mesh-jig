@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Mesh Jig visual agent with checkpoint coaching",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 147947,
+    "driver_turns": null,
+    "evaluations": 8,
+    "model_calls": 49,
+    "prompt_tokens": 866556,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1246.2
+  },
+  "model": "Qwen4-35B-A3B, local",
+  "notes": [
+    "Coached blockout with two provisional jaw clips. Roar and Bite passed the reduced rig contract. The body remains rough and the other eight planned clips were outside this test.",
+    "Scored 0.5273 for the selected jaw demo. The best static attempt scored 0.5305.",
+    "The matched retries started at 0.4935. Coached retries reached 0.5120 in eight builder calls with no failed submissions. Regular Jig feedback took 18 calls and three failed submissions. Both arms produced two scores.",
+    "The local model incurred no inference provider charges."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.5273
+  },
+  "schema_version": 1,
+  "scope": "Eight evaluated sculpts on the coached path including its two shared baseline builds. Recorded runtime and tokens cover that modelling path only.",
+  "title": "Tyrannosaurus rex from coached local Qwen4-35B-A3B"
+}

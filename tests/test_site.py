@@ -870,6 +870,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             assert 'Idle, Walk and Head Toss are native Neon clips' in neon['warning']
         else:
             expected.append((astra_label, 'showcase/explore-tyrannosaurus-rex-astra-native-20261205/model-01.glb'))
+            expected.append(('Qwen4-35B-A3B, local', 'showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/model-01.glb'))
         assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
@@ -885,6 +886,9 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             if pick['model'] == astra_label and subject == 'tyrannosaurus-rex':
                 assert 'All ten native Astra clips passed' in pick['warning']
                 assert 'Roar failed visual review' not in pick['warning']
+            if pick['model'] == 'Qwen4-35B-A3B, local':
+                clips = {'roar', 'bite'}
+                assert 'two provisional jaw clips' in pick['warning']
             assert len(animations) == len(clips)
             assert {animation['name'] for animation in animations} == clips
             stages = pick['facts']['stages']
