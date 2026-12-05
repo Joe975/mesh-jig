@@ -843,6 +843,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
     sol_label = 'GPT-6.2 Sol High, Codex'
     neon_label = 'Gemini 4 Neon High, Antigravity'
     astra_label = 'GPT-6.2 Astra High, Codex'
+    fable_label = 'Claude Fable 5.2 High, Claude Code'
     sol_alias = 'gpt-6-2-sol-high-codex-with-clearing-upgrades'
     for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
         section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
@@ -857,6 +858,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         )
         expected = [
             (sol_label, sol_path, sol_alias),
+            (fable_label, f'showcase/explore-{subject}-fable-high-20261206/model-01.glb'),
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
         if subject == 'tyrannosaurus-rex':
@@ -886,6 +888,11 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             if pick['model'] == astra_label and subject == 'tyrannosaurus-rex':
                 assert 'All ten native Astra clips passed' in pick['warning']
                 assert 'Roar failed visual review' not in pick['warning']
+            if pick['model'] == fable_label:
+                clips = {'idle', 'walk', action, 'charge-aim', 'dodge'}
+                assert 'Five native Fable clips.' in pick['warning']
+                if subject == 'tyrannosaurus-rex':
+                    assert 'no cavity or teeth' in pick['warning']
             if pick['model'] == 'Qwen4-35B-A3B, local':
                 clips = {'roar', 'bite'}
                 assert 'two provisional jaw clips' in pick['warning']
