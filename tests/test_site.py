@@ -413,7 +413,8 @@ def test_the_page_stays_light():
         other = other.replace(section, '')
     assert len(dinosaur_sections) == 2
     assert _shown_bytes(other, ROOT) < 50_000_000
-    assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 5_000_000
+    # Both default GLBs now include all ten clips, and the T. rex includes articulated mouth detail.
+    assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 6_000_000
     assert _shown_bytes(added, ROOT) < 15_000_000
     assert _shown_bytes(cyborg_section, ROOT) < 6_000_000
     assert _shown_bytes(page, ROOT) < 76_000_000
@@ -832,117 +833,39 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
             assert not pick.get('toon') and not pick.get('motionRefs')
 
 
-def test_the_dinosaurs_link_to_the_clearing_and_offer_downloads():
+def test_dinosaur_gallery_offers_only_complete_animation_sets():
     import html
     import json
+    import struct
 
     page = PAGE.read_text(encoding='utf-8')
+    common = {'idle', 'walk', 'run', 'recoil', 'charge-aim', 'dodge', 'turn-left', 'turn-right'}
+    sol_label = 'GPT-6.2 Sol High, Codex'
+    neon_label = 'Gemini 4 Neon High, Antigravity'
+    sol_alias = 'gpt-6-2-sol-high-codex-with-clearing-upgrades'
     for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
         section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
         assert 'https://ourweirdfuture.dev/experiments/mesh-jig/dinosaurs/' in section
         assert section.count('class="glb-download" download>Download GLB') == 2
         picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-        sol = next(p for p in picks if p['model'] == 'GPT-6.2 Sol High, Codex')
-        assert sol['src'] in PUBLIC
-        assert sol['facts']['stages']['rig']['passed'] is True
-        assert set(sol['facts']['stages']['clips']) == {'idle', 'walk', action, attack, 'recoil', 'charge-aim', 'dodge', 'turn-left', 'turn-right'}
-        assert all(not sol['facts']['stages']['clips'][name]['metrics']['loop']
-                   for name in ('turn-left', 'turn-right', 'charge-aim', 'dodge'))
-
-
-def test_astra_triceratops_download_matches_its_native_motion_contract():
-    import html
-    import json
-
-    page = PAGE.read_text(encoding='utf-8')
-    section = page.split('<section id="triceratops">', 1)[1].split('</section>', 1)[0]
-    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-    default_model = re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1)
-    assert default_model == 'showcase/explore-triceratops-codex-motion-20261205/model-01.glb'
-    astra = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
-    assert astra['src'] == 'showcase/explore-triceratops-astra-high-20261205/model-01.glb'
-    assert astra['src'] in PUBLIC and (ROOT / astra['src']).is_file()
-    assert astra['facts']['stages']['rig']['passed'] is True
-    clips = astra['facts']['stages']['clips']
-    assert set(clips) == {'idle', 'walk', 'head-toss', 'charge-aim', 'dodge'}
-    assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}
-
-
-def test_astra_clearing_download_retains_the_native_benchmark_option():
-    import html
-    import json
-
-    page = PAGE.read_text(encoding='utf-8')
-    section = page.split('<section id="triceratops">', 1)[1].split('</section>', 1)[0]
-    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-    native = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
-    expanded = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex with clearing clips')
-    assert expanded['src'] == 'showcase/explore-triceratops-astra-clearing-20261205/model-01.glb'
-    assert expanded['src'] in PUBLIC and (ROOT / expanded['src']).is_file()
-    assert native['src'] != expanded['src']
-    original = native['facts']['stages']['clips']
-    extended = expanded['facts']['stages']['clips']
-    admitted = {'sweep', 'recoil', 'turn-left', 'turn-right'}
-    assert set(extended) == set(original) | admitted
-    assert {name: extended[name] for name in original} == original
-    assert all(extended[name]['passed'] and not extended[name]['metrics']['loop'] for name in admitted)
-
-
-def test_astra_t_rex_is_a_downloadable_diagnostic_with_its_visual_failure():
-    import html
-    import json
-
-    page = PAGE.read_text(encoding='utf-8')
-    section = page.split('<section id="tyrannosaurus-rex">', 1)[1].split('</section>', 1)[0]
-    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-    default_model = re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1)
-    assert default_model == 'showcase/explore-tyrannosaurus-rex-codex-motion-20261205/model-01.glb'
-    astra = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
-    assert astra['src'] == 'showcase/explore-tyrannosaurus-rex-astra-high-20261205/model-01.glb'
-    assert astra['src'] in PUBLIC and (ROOT / astra['src']).is_file()
-    assert 'Roar failed visual review' in astra['warning']
-    assert astra['facts']['stages']['rig']['passed'] is True
-    assert not astra.get('terrain')
-    clips = astra['facts']['stages']['clips']
-    assert set(clips) == {'idle', 'walk', 'roar', 'charge-aim', 'dodge'}
-    assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}
-
-
-def test_each_sol_clearing_upgrade_has_a_separate_ten_clip_download():
-    import html
-    import json
-
-    page = PAGE.read_text(encoding='utf-8')
-    for subject in ('tyrannosaurus-rex', 'triceratops'):
-        section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
-        picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-        previous = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Sol High, Codex')
-        upgrade = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Sol High, Codex with clearing upgrades')
-        assert upgrade['src'] != previous['src']
-        assert upgrade['src'] in PUBLIC and (ROOT / upgrade['src']).is_file()
-        old_clips = previous['facts']['stages']['clips']
-        new_clips = upgrade['facts']['stages']['clips']
-        assert set(new_clips) == set(old_clips) | {'run'}
-        assert new_clips['run']['metrics']['loop']
-        assert upgrade['facts']['stages']['rig']['passed']
-
-
-def test_neon_t_rex_has_separate_native_and_clearing_downloads():
-    import html
-    import json
-
-    page = PAGE.read_text(encoding='utf-8')
-    section = page.split('<section id="tyrannosaurus-rex">', 1)[1].split('</section>', 1)[0]
-    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
-    label = 'Gemini 4 Neon High, Antigravity'
-    native = next(pick for pick in picks if pick['model'] == label)
-    expanded = next(pick for pick in picks if pick['model'] == label + ' with clearing clips')
-    assert native['src'] != expanded['src']
-    assert all(pick['src'] in PUBLIC and (ROOT / pick['src']).is_file() for pick in (native, expanded))
-    original = native['facts']['stages']['clips']
-    extra = expanded['facts']['stages']['clips']
-    assert set(original) == {'idle', 'walk', 'roar'}
-    assert set(extra) - set(original) == {'bite', 'charge-aim', 'dodge', 'recoil', 'run', 'turn-left', 'turn-right'}
-    assert {name: extra[name] for name in original} == original
-    assert all(clip['passed'] for clip in extra.values())
-    assert 'later clips' in expanded['warning']
+        sol_path = f'showcase/explore-{subject}-sol-run-20261205/model-01.glb'
+        expected = [(sol_label, sol_path, sol_alias)]
+        if subject == 'tyrannosaurus-rex':
+            expected.append((neon_label, 'showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/model-01.glb',
+                             'gemini-4-neon-high-antigravity-with-clearing-clips'))
+        assert sorted((pick['model'], pick['src'], *pick['linkAliases']) for pick in picks) == sorted(expected)
+        assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
+        for pick in picks:
+            assert 'clearing' not in pick['warning'].lower()
+            assert pick['src'] in PUBLIC
+            with (ROOT / pick['src']).open('rb') as model:
+                magic, _, _, size, chunk = struct.unpack('<4sIII4s', model.read(20))
+                assert magic == b'glTF' and chunk == b'JSON'
+                animations = json.loads(model.read(size))['animations']
+            clips = common | {action, attack}
+            assert len(animations) == len(clips)
+            assert {animation['name'] for animation in animations} == clips
+            stages = pick['facts']['stages']
+            assert set(stages['clips']) == clips
+            assert stages['rig']['passed'] is True
+            assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == {'idle', 'walk', 'run'}
