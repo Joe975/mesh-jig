@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 18,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 11590.5
+  },
+  "model": "GPT-6.2 Astra High, Codex",
+  "notes": [
+    "Visual selection a14. Rig r04 passed the five-clip contract.",
+    "The walk is in place. Charge Aim and Dodge use native motion."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.702
+  },
+  "schema_version": 1,
+  "scope": "One independent subscription run with 18 scored builds and five native clips",
+  "title": "Triceratops from GPT-6.2 Astra High, Codex"
+}

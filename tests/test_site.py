@@ -834,3 +834,21 @@ def test_the_dinosaurs_link_to_the_clearing_and_offer_downloads():
         assert set(sol['facts']['stages']['clips']) == {'idle', 'walk', action, attack, 'recoil', 'charge-aim', 'dodge', 'turn-left', 'turn-right'}
         assert all(not sol['facts']['stages']['clips'][name]['metrics']['loop']
                    for name in ('turn-left', 'turn-right', 'charge-aim', 'dodge'))
+
+
+def test_astra_triceratops_download_matches_its_native_motion_contract():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="triceratops">', 1)[1].split('</section>', 1)[0]
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+    default_model = re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1)
+    assert default_model == 'showcase/explore-triceratops-codex-motion-20261205/model-01.glb'
+    astra = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
+    assert astra['src'] == 'showcase/explore-triceratops-astra-high-20261205/model-01.glb'
+    assert astra['src'] in PUBLIC and (ROOT / astra['src']).is_file()
+    assert astra['facts']['stages']['rig']['passed'] is True
+    clips = astra['facts']['stages']['clips']
+    assert set(clips) == {'idle', 'walk', 'head-toss', 'charge-aim', 'dodge'}
+    assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}
