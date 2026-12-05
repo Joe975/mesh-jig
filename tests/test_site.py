@@ -773,6 +773,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     tracks = json.loads((ROOT / 'site/chicken-feathers.json').read_text(encoding='utf-8'))
     local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
     local_names.add('Qwen3.8 Flash Next, local')
+    local_names.add('Qwen4-35B-A3B, local IQ4_XS (high)')
     original_picks = [pick for pick in picks if pick['model'] not in local_names]
     local_picks = [pick for pick in picks if pick['model'] in local_names]
     assert set(tracks) == {p['src'] for p in original_picks}
