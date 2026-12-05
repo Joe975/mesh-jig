@@ -849,10 +849,14 @@ def test_dinosaur_gallery_offers_only_complete_animation_sets():
         assert section.count('class="glb-download" download>Download GLB') == 2
         picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
         sol_path = f'showcase/explore-{subject}-sol-run-20261205/model-01.glb'
-        expected = [(sol_label, sol_path, sol_alias)]
-        if subject == 'tyrannosaurus-rex':
-            expected.append((neon_label, 'showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/model-01.glb',
-                             'gemini-4-neon-high-antigravity-with-clearing-clips'))
+        neon_path = f'showcase/explore-{subject}-neon-clearing-20261205/model-01.glb'
+        expected = [
+            (sol_label, sol_path, sol_alias),
+            (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
+        ]
+        if subject == 'triceratops':
+            neon = next(pick for pick in picks if pick['model'] == neon_label)
+            assert 'Idle, Walk and Head Toss are native Neon clips' in neon['warning']
         assert sorted((pick['model'], pick['src'], *pick['linkAliases']) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
