@@ -833,7 +833,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
             assert not pick.get('toon') and not pick.get('motionRefs')
 
 
-def test_dinosaur_gallery_offers_every_clearing_variant_with_short_labels():
+def test_dinosaur_gallery_offers_clearing_variants_and_original_astra_t_rex():
     import html
     import json
     import struct
@@ -842,6 +842,7 @@ def test_dinosaur_gallery_offers_every_clearing_variant_with_short_labels():
     common = {'idle', 'walk', 'run', 'recoil', 'charge-aim', 'dodge', 'turn-left', 'turn-right'}
     sol_label = 'GPT-6.2 Sol High, Codex'
     neon_label = 'Gemini 4 Neon High, Antigravity'
+    astra_label = 'GPT-6.2 Astra High, Codex'
     sol_alias = 'gpt-6-2-sol-high-codex-with-clearing-upgrades'
     for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
         section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
@@ -855,12 +856,14 @@ def test_dinosaur_gallery_offers_every_clearing_variant_with_short_labels():
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
         if subject == 'triceratops':
-            expected.append(('GPT-6.2 Astra High, Codex',
+            expected.append((astra_label,
                              'showcase/explore-triceratops-astra-clearing-20261205/model-01.glb',
                              'gpt-6-2-astra-high-codex-with-clearing-clips'))
             neon = next(pick for pick in picks if pick['model'] == neon_label)
             assert 'Idle, Walk and Head Toss are native Neon clips' in neon['warning']
-        assert sorted((pick['model'], pick['src'], *pick['linkAliases']) for pick in picks) == sorted(expected)
+        else:
+            expected.append((astra_label, 'showcase/explore-tyrannosaurus-rex-astra-high-20261205/model-01.glb'))
+        assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
             assert 'clearing' not in pick['warning'].lower()
@@ -870,8 +873,11 @@ def test_dinosaur_gallery_offers_every_clearing_variant_with_short_labels():
                 assert magic == b'glTF' and chunk == b'JSON'
                 animations = json.loads(model.read(size))['animations']
             clips = common | {action, attack}
-            if pick['model'] == 'GPT-6.2 Astra High, Codex':
+            if pick['model'] == astra_label:
                 clips.remove('run')
+                if subject == 'tyrannosaurus-rex':
+                    clips = {'idle', 'walk', 'roar', 'charge-aim', 'dodge'}
+                    assert 'Roar failed visual review' in pick['warning']
             assert len(animations) == len(clips)
             assert {animation['name'] for animation in animations} == clips
             stages = pick['facts']['stages']
