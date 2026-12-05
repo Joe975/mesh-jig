@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 2313.896774
+  },
+  "model": "GPT-6.2 Astra High, Codex",
+  "notes": [
+    "Remeshed lower jaw and mouth interior for an open Roar and a clean Bite closure. All ten native Astra clips passed the rig contract and visual review."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7221
+  },
+  "schema_version": 1,
+  "scope": "Follow-up on the selected Astra a23 sculpt. Five sculpt evaluations, one provisional jaw-fit rig and one ten-clip rig.",
+  "title": "Tyrannosaurus rex from GPT-6.2 Astra High, Codex (native ten-clip remesh)"
+}
