@@ -45,6 +45,19 @@ def test_swordsman_card_uses_a_square_reference_thumbnail():
     assert card != 'showcase/reference-anime-swordsman/image-02.png'
 
 
+def test_dinosaur_cards_use_their_square_reference_thumbnails():
+    from PIL import Image
+
+    page = PAGE.read_text(encoding='utf-8')
+    cards = {'tyrannosaurus-rex': 'image-01.png', 'triceratops': 'image-02.png'}
+    for subject, name in cards.items():
+        card = re.search(rf'<a href="#{subject}"><img src="([^"]+)"', page).group(1)
+        assert card == f'showcase/reference-dinosaurs-nav/{name}'
+        assert card in PUBLIC
+        with Image.open(ROOT / card) as image:
+            assert image.size == (280, 280)
+
+
 def test_horse_reference_library_uses_two_reviewed_gallops():
     import html
     import json

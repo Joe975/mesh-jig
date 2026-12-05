@@ -1650,6 +1650,11 @@ showcase/reference-cyborg/image-01.png
 showcase/reference-cyborg/image-02.png
 showcase/reference-cyborg/release.json
 showcase/reference-cyborg/summary.json
+showcase/reference-dinosaurs-nav/README.md
+showcase/reference-dinosaurs-nav/image-01.png
+showcase/reference-dinosaurs-nav/image-02.png
+showcase/reference-dinosaurs-nav/release.json
+showcase/reference-dinosaurs-nav/summary.json
 showcase/reference-horror/README.md
 showcase/reference-horror/image-01.png
 showcase/reference-horror/image-02.png
