@@ -852,3 +852,23 @@ def test_astra_triceratops_download_matches_its_native_motion_contract():
     clips = astra['facts']['stages']['clips']
     assert set(clips) == {'idle', 'walk', 'head-toss', 'charge-aim', 'dodge'}
     assert {name for name, clip in clips.items() if clip['metrics']['loop']} == {'idle', 'walk'}
+
+
+def test_astra_clearing_download_retains_the_native_benchmark_option():
+    import html
+    import json
+
+    page = PAGE.read_text(encoding='utf-8')
+    section = page.split('<section id="triceratops">', 1)[1].split('</section>', 1)[0]
+    picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+    native = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex')
+    expanded = next(pick for pick in picks if pick['model'] == 'GPT-6.2 Astra High, Codex with clearing clips')
+    assert expanded['src'] == 'showcase/explore-triceratops-astra-clearing-20261205/model-01.glb'
+    assert expanded['src'] in PUBLIC and (ROOT / expanded['src']).is_file()
+    assert native['src'] != expanded['src']
+    original = native['facts']['stages']['clips']
+    extended = expanded['facts']['stages']['clips']
+    admitted = {'sweep', 'recoil', 'turn-left', 'turn-right'}
+    assert set(extended) == set(original) | admitted
+    assert {name: extended[name] for name in original} == original
+    assert all(extended[name]['passed'] and not extended[name]['metrics']['loop'] for name in admitted)

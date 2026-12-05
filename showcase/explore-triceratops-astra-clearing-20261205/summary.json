@@ -1,0 +1,33 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 18,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 11590.5
+  },
+  "model": "GPT-6.2 Astra High, Codex",
+  "notes": [
+    "The frozen mesh and five native animation tracks are preserved.",
+    "Sweep, Recoil, Turn Left and Turn Right were added after the benchmark."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.702
+  },
+  "schema_version": 1,
+  "scope": "One selected Astra benchmark with five native clips and four later clearing clips",
+  "title": "Triceratops from GPT-6.2 Astra High, Codex with clearing motion"
+}
