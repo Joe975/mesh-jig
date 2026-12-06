@@ -873,6 +873,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         else:
             expected.append((astra_label, 'showcase/explore-tyrannosaurus-rex-astra-native-20261205/model-01.glb'))
             expected.append(('Qwen4-35B-A3B, local', 'showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/model-01.glb'))
+            expected.append(('Qwen4-35B-A3B, local (unsteered)', 'showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/model-01.glb'))
         assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
@@ -904,7 +905,14 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
                 else:
                     assert added == {'run', attack, 'recoil', 'turn-left', 'turn-right'}
                     assert 'authored later for the fight scene' in pick['warning']
-            assert stages['rig']['passed'] is True
+            if pick['model'] == 'Qwen4-35B-A3B, local (unsteered)':
+                assert stages['rig']['passed'] is False
+                assert stages['rig']['passing_candidates'] == 0
+                assert stages['rig']['submissions'] == 12
+                assert {clip for clip, record in stages['clips'].items() if record['passed']} == {'turn-left', 'turn-right'}
+                assert 'Experimental ten-clip rig' in pick['warning']
+            else:
+                assert stages['rig']['passed'] is True
             assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
 
 

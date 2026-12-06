@@ -1561,6 +1561,12 @@ showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/model-01.glb
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/outline-front.png
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/release.json
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/summary.json
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/README.md
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/image-01.png
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/model-01.glb
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/outline-front.png
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/release.json
+showcase/explore-tyrannosaurus-rex-qwen4-35b-unsteered-20261206/summary.json
 showcase/explore-tyrannosaurus-rex-sol-run-20261205/README.md
 showcase/explore-tyrannosaurus-rex-sol-run-20261205/image-01.png
 showcase/explore-tyrannosaurus-rex-sol-run-20261205/image-02.png
