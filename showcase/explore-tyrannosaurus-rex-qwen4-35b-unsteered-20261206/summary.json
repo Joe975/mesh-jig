@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": 0.022071,
+    "kind": "estimated"
+  },
+  "driver": "Local Mesh Jig visual and rig agents",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 630605,
+    "driver_turns": null,
+    "evaluations": 19,
+    "model_calls": 241,
+    "prompt_tokens": 8867914,
+    "reasoning_tokens": null,
+    "runtime_seconds": 6333.4
+  },
+  "model": "Qwen4-35B-A3B, local (unsteered)",
+  "notes": [
+    "Experimental ten-clip rig. None of 12 submissions passed the full contract. Turn Left and Turn Right passed individually. Run stretched to 38.31\u00d7 against a 2.60\u00d7 limit. The selected sculpt has a separate jaw and no modelled teeth or tongue.",
+    "a18 was kept by the visual reviewer. a13 scored highest at 0.5731.",
+    "Animation requirements were supplied in text. No coordinator feedback was injected.",
+    "Cost estimates RTX 4090 electricity at US$0.035 per million completion tokens."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.545
+  },
+  "schema_version": 1,
+  "scope": "Continuation from the coached sculpt, with 19 new sculpt evaluations and 12 rig submissions. Runtime and tokens cover the unsteered modelling and rig stages.",
+  "title": "Unsteered Qwen4-35B-A3B T. rex continuation"
+}
