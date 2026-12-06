@@ -1,0 +1,34 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 1737012,
+    "cached_prompt_tokens": 2165476,
+    "completion_tokens": 1469760,
+    "driver_turns": null,
+    "evaluations": 23,
+    "model_calls": 57,
+    "prompt_tokens": 3902792,
+    "reasoning_tokens": 1113592,
+    "runtime_seconds": 7320.5
+  },
+  "model": "Claude Haiku 5.5 High, Claude Code",
+  "notes": [
+    "Experimental ten-clip rig. None of 6 submissions passed the full contract. Only Turn Right passed individually. Run stretched to 24.03\u00d7 and Walk to 14.56\u00d7 against a 2.60\u00d7 limit. The selected sculpt is one mesh with no separate jaw, teeth or tongue, so Roar and Bite stretch the head.",
+    "a01 was kept by the visual reviewer. a21 scored highest at 0.6471.",
+    "The motion brief listed the ten clips and what each must show. It left the geometry to the model."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.5876
+  },
+  "schema_version": 1,
+  "scope": "One Claude subscription run with 23 scored sculpts and 6 rig submissions. Runtime is active time; it excludes about 76 minutes queued for CPU behind another job.",
+  "title": "T. rex from Claude Haiku 5.5 High"
+}
