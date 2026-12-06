@@ -858,7 +858,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         )
         expected = [
             (sol_label, sol_path, sol_alias),
-            (fable_label, f'showcase/explore-{subject}-fable-clearing-20261206/model-01.glb', fable_alias),
+            (fable_label, f"showcase/explore-{subject}-fable-{'mouth' if subject == 'tyrannosaurus-rex' else 'clearing'}-20261206/model-01.glb", fable_alias),
             (neon_label, neon_path, 'gemini-4-neon-high-antigravity-with-clearing-clips'),
         ]
         if subject == 'tyrannosaurus-rex':
@@ -897,10 +897,13 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             assert set(stages['clips']) == clips
             if pick['model'] == fable_label:
                 added = {name for name, clip in stages['clips'].items() if clip.get('added')}
-                assert added == {'run', attack, 'recoil', 'turn-left', 'turn-right'}
-                assert 'authored later for the fight scene' in pick['warning']
                 if subject == 'tyrannosaurus-rex':
-                    assert 'no cavity or teeth' in pick['warning']
+                    assert added == set()
+                    assert 'upper and lower teeth' in pick['warning']
+                    assert 'Fable authored all ten clips' in pick['warning']
+                else:
+                    assert added == {'run', attack, 'recoil', 'turn-left', 'turn-right'}
+                    assert 'authored later for the fight scene' in pick['warning']
             assert stages['rig']['passed'] is True
             assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
 
