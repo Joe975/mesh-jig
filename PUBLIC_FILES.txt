@@ -1477,6 +1477,12 @@ showcase/explore-triceratops-fable-high-20261206/model-01.glb
 showcase/explore-triceratops-fable-high-20261206/outline-front.png
 showcase/explore-triceratops-fable-high-20261206/release.json
 showcase/explore-triceratops-fable-high-20261206/summary.json
+showcase/explore-triceratops-haiku-high-20261207/README.md
+showcase/explore-triceratops-haiku-high-20261207/image-01.png
+showcase/explore-triceratops-haiku-high-20261207/model-01.glb
+showcase/explore-triceratops-haiku-high-20261207/outline-front.png
+showcase/explore-triceratops-haiku-high-20261207/release.json
+showcase/explore-triceratops-haiku-high-20261207/summary.json
 showcase/explore-triceratops-neon-clearing-20261205/README.md
 showcase/explore-triceratops-neon-clearing-20261205/image-01.png
 showcase/explore-triceratops-neon-clearing-20261205/image-02.png
@@ -1534,6 +1540,12 @@ showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/model-01.glb
 showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/outline-front.png
 showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/release.json
 showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/summary.json
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/README.md
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/image-01.png
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/model-01.glb
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/outline-front.png
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/release.json
+showcase/explore-tyrannosaurus-rex-haiku-high-20261207/summary.json
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/README.md
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/image-01.png
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/image-02.png
