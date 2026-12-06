@@ -1528,6 +1528,12 @@ showcase/explore-tyrannosaurus-rex-fable-high-20261206/model-01.glb
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/outline-front.png
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/release.json
 showcase/explore-tyrannosaurus-rex-fable-high-20261206/summary.json
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/README.md
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/image-01.png
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/model-01.glb
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/outline-front.png
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/release.json
+showcase/explore-tyrannosaurus-rex-fable-mouth-20261206/summary.json
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/README.md
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/image-01.png
 showcase/explore-tyrannosaurus-rex-neon-clearing-20261205/image-02.png

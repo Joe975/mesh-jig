@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 2,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 13851.402974
+  },
+  "model": "Claude Fable 5.2 High, Claude Code",
+  "notes": [
+    "Separate hinged jaw, mouth interior and upper and lower teeth. All ten clips passed the remesh rig checks. Fable authored all ten clips. Codex reviewed the exported rig after the Fable quota stopped its review."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7213
+  },
+  "schema_version": 1,
+  "scope": "Localized mouth remesh and ten-clip rig of the selected Fable T. rex. Runtime includes the subscription wait.",
+  "title": "T. rex from Claude Fable 5.2 High, Claude Code (mouth remesh)"
+}
