@@ -787,7 +787,8 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
     local_names.add('Qwen3.8 Flash Next, local')
     local_names.add('Qwen4-35B-A3B, local IQ4_XS (high)')
-    original_picks = [pick for pick in picks if pick['model'] not in local_names]
+    original_picks = [pick for pick in picks if pick['model'] not in local_names
+                      and '-api-repairs-20261207/' not in pick['src']]
     local_picks = [pick for pick in picks if pick['model'] in local_names]
     assert set(tracks) == {p['src'] for p in original_picks}
     assert len({pick['src'] for pick in picks}) == len(picks)
@@ -850,6 +851,7 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         assert 'https://ourweirdfuture.dev/experiments/mesh-jig/dinosaurs/' in section
         assert section.count('class="glb-download" download>Download GLB') == 2
         picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
+        picks = [pick for pick in picks if '-api-repairs-20261207/' not in pick['src']]
         sol_path = f'showcase/explore-{subject}-sol-run-20261205/model-01.glb'
         neon_path = (
             'showcase/explore-tyrannosaurus-rex-neon-native-20261205/model-01.glb'
@@ -943,3 +945,42 @@ def test_chicken_sheet_links_to_the_parkour_circuit():
         r'Watch the Chicken Lady parkour circuit</a></p>\s*<div class="explore"',
         section,
     )
+
+
+
+def test_hosted_repair_trial_keeps_playable_results_and_native_gate_status():
+    import html
+    import json
+    import struct
+
+    page = PAGE.read_text(encoding='utf-8')
+    for subject, clips in {
+        'tyrannosaurus-rex': {'idle', 'walk', 'run', 'roar', 'bite', 'recoil', 'charge-aim', 'dodge',
+                             'turn-left', 'turn-right'},
+        'chicken-lady': {'idle', 'walk', 'run', 'jump', 'flap', 'talk'},
+    }.items():
+        section = page.split(f'<section id="{subject}">', 1)[1].split('</section>', 1)[0]
+        choices = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
+        additions = {pick['src']: pick for pick in choices if '-api-repairs-20261207/' in pick['src']}
+        for provider, model, alias in (
+            ('OpenAI', 'GPT-6 Luna', 'luna'), ('Anthropic', 'Claude Haiku 5.5', 'haiku'),
+        ):
+            src = f'showcase/explore-{subject}-{alias}-api-repairs-20261207/model-01.glb'
+            pick = additions.pop(src)
+            assert pick['model'] == f'{model} High, {provider} API' and pick['provider'] == provider
+            assert src in PUBLIC and pick['score'] <= pick['best']
+            with (ROOT / src).open('rb') as stream:
+                magic, _, _, size, chunk = struct.unpack('<4sIII4s', stream.read(20))
+                assert magic == b'glTF' and chunk == b'JSON'
+                animations = json.loads(stream.read(size)).get('animations', [])
+            stages = pick['facts']['stages']
+            assert stages['model']['metrics']['numeric_score'] == pick['score']
+            if not pick['animated']:
+                assert not animations and 'No playable rig' in pick['warning']
+                continue
+            assert {animation['name'] for animation in animations} == set(stages['clips']) == clips
+            assert stages['rig']['submissions'] >= 1
+            if not stages['rig']['passed']:
+                assert stages['rig']['passing_candidates'] == 0
+                assert 'Experimental rig' in pick['warning']
+        assert not additions
