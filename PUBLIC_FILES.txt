@@ -1502,6 +1502,12 @@ showcase/explore-triceratops-neon-clearing-20261205/model-01.glb
 showcase/explore-triceratops-neon-clearing-20261205/outline-front.png
 showcase/explore-triceratops-neon-clearing-20261205/release.json
 showcase/explore-triceratops-neon-clearing-20261205/summary.json
+showcase/explore-triceratops-opus-high-20261208/README.md
+showcase/explore-triceratops-opus-high-20261208/image-01.png
+showcase/explore-triceratops-opus-high-20261208/model-01.glb
+showcase/explore-triceratops-opus-high-20261208/outline-front.png
+showcase/explore-triceratops-opus-high-20261208/release.json
+showcase/explore-triceratops-opus-high-20261208/summary.json
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/README.md
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/image-01.png
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/model-01.glb
@@ -1603,6 +1609,12 @@ showcase/explore-tyrannosaurus-rex-neon-native-20261205/model-01.glb
 showcase/explore-tyrannosaurus-rex-neon-native-20261205/outline-front.png
 showcase/explore-tyrannosaurus-rex-neon-native-20261205/release.json
 showcase/explore-tyrannosaurus-rex-neon-native-20261205/summary.json
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/README.md
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/image-01.png
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/model-01.glb
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/outline-front.png
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/release.json
+showcase/explore-tyrannosaurus-rex-opus-high-20261208/summary.json
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/README.md
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/image-01.png
 showcase/explore-tyrannosaurus-rex-qwen4-35b-local-20261206/model-01.glb

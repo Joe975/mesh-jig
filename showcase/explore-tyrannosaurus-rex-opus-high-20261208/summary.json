@@ -1,0 +1,34 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 2109637,
+    "cached_prompt_tokens": 9108511,
+    "completion_tokens": 1606468,
+    "driver_turns": null,
+    "evaluations": 19,
+    "model_calls": 55,
+    "prompt_tokens": 11218842,
+    "reasoning_tokens": 1062552,
+    "runtime_seconds": 17485.2
+  },
+  "model": "Claude Opus 5.5 High, Claude Code",
+  "notes": [
+    "All ten clips passed the rig contract and the reviewer delivered the fifth rig after rejecting three passing ones. The sculpt has a separate lower jaw but no teeth or tongue. Roar holds the mouth wide open and Bite snaps shut by 0.75 s.",
+    "a21 was kept by the visual reviewer. a19 scored highest at 0.6866.",
+    "The motion brief listed the ten clips and what each must show. It left the geometry to the model."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6653
+  },
+  "schema_version": 1,
+  "scope": "One Claude subscription run with 19 scored sculpts and 5 rig submissions. Runtime is active time; it excludes about 389 minutes queued for CPU behind other jobs. The run stopped at the subscription's five-hour limit during rigging. The rig stage was rerun from the selected sculpt after the reset.",
+  "title": "T. rex from Claude Opus 5.5 High"
+}
