@@ -1,0 +1,35 @@
+{
+  "completed": false,
+  "cost": {
+    "amount_usd": 0.03056,
+    "kind": "estimated"
+  },
+  "driver": "Local Mesh Jig visual and rig agents",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": 873146,
+    "driver_turns": null,
+    "evaluations": 27,
+    "model_calls": 346,
+    "prompt_tokens": 11577416,
+    "reasoning_tokens": null,
+    "runtime_seconds": 9128.8
+  },
+  "model": "Qwen4-35B-A3B, local (unsteered)",
+  "notes": [
+    "Experimental ten-clip rig. None of 20 submissions passed the full contract. The rig shown fails Walk and Run edge stretch (3.38\u00d7 and 4.04\u00d7 against 2.60\u00d7), Run surface stretch and Dodge travel (175 mm against 180 mm).",
+    "fresh-a24 was kept by the visual reviewer. fresh-a18 scored highest at 0.5927.",
+    "The motion brief listed the ten clips and what each must show. It left the geometry to the model. No coordinator feedback was injected.",
+    "Cost estimates RTX 4090 electricity at US$0.035 per million completion tokens."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.5673
+  },
+  "schema_version": 1,
+  "scope": "One fresh local run from the reference sheet with 27 scored sculpts and 20 rig submissions. Runtime and tokens cover the modelling and rig stages.",
+  "title": "Unsteered Qwen4-35B-A3B Triceratops"
+}
