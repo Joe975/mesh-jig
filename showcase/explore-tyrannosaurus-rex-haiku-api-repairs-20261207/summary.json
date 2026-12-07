@@ -1,0 +1,34 @@
+{
+  "completed": null,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Anthropic API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 8,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 3222.8
+  },
+  "model": "Claude Haiku 5.5",
+  "notes": [
+    "The serial refinement supplied this selection. The primary modelling run peaked at 0.5496.",
+    "All 10 submitted clips passed the native mechanical gates. Both turn clips return to the forward heading instead of holding the final turn.",
+    "The whole Anthropic API campaign used or reserved US$1.39 of its US$20 cap, including calibration, modelling, selection and rigging for both subjects."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.5415
+  },
+  "schema_version": 1,
+  "scope": "The primary T. rex modelling run supplied 8 scored builds. Native rigging had 8 submissions and 1 passing candidates. The time is the sum of recorded modelling arms and rig time.",
+  "title": "T. rex from Claude Haiku 5.5 High"
+}
