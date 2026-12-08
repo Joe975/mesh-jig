@@ -1,4 +1,4 @@
-"""Observable scale checks and read-only guarantees for the reference skill helper."""
+"""Observable dimension and outline checks for the reference skill helper."""
 import copy
 import json
 from pathlib import Path
@@ -84,6 +84,70 @@ def test_empty_mask_unknown_dimension_and_clipping_flag():
         audit(image, invalid)
     config["panels"]["front"] = [4, 10, 14, 30]
     assert audit(image, config)["views"]["front"]["touches_panel_edge"] is True
+
+
+def test_mirrored_outline_matches_despite_offset_scale_and_neutral_geometry():
+    image = Image.new("RGB", (150, 90), "white")
+    # The neutral protrusion belongs to the outline even though chroma omits it.
+    front = Image.new("RGB", (20, 30), "white")
+    draw = ImageDraw.Draw(front)
+    draw.rectangle((6, 0, 19, 29), fill=(220, 100, 30))
+    draw.rectangle((0, 4, 5, 9), fill="black")
+    rear = front.transpose(Image.Transpose.FLIP_LEFT_RIGHT).resize((40, 60), Image.Resampling.NEAREST)
+    image.paste(front, (5, 17))
+    image.paste(rear, (98, 7))
+    config = {"panels": {"front": [0, 0, 75, 90], "rear": [75, 0, 150, 90]},
+              "comparisons": [{"axis": "height", "views": ["front", "rear"]}]}
+    result = audit(image, config)
+    assert result["within_tolerance"] is False
+    assert result["outline_comparisons"] == [
+        {"views": ["front", "rear"], "iou": 1.0, "touches_panel_edge": []},
+    ]
+    # Bright paint inside a closed opaque outline shouldn't count as missing shape.
+    ImageDraw.Draw(image).rectangle((13, 26, 21, 35), fill="white")
+    assert audit(image, config)["outline_comparisons"] == result["outline_comparisons"]
+
+    # Put the rear protrusion on the wrong side without changing any coarse bounds.
+    image.paste(rear.transpose(Image.Transpose.FLIP_LEFT_RIGHT), (98, 7))
+    wrong = audit(image, config)
+    assert wrong["comparisons"] == result["comparisons"]
+    assert wrong["outline_comparisons"][0]["iou"] < 0.8
+
+
+def test_outline_uses_alpha_and_reports_a_clipped_view():
+    image = Image.new("RGBA", (80, 50), (255, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((0, 5, 9, 29), fill=(60, 60, 60, 255))
+    draw.rectangle((52, 10, 61, 34), fill=(220, 220, 220, 255))
+    config = {"mode": "alpha", "panels": {"left": [0, 0, 40, 50], "right": [40, 0, 80, 50]}}
+    assert audit(image, config)["outline_comparisons"] == [
+        {"views": ["left", "right"], "iou": 1.0, "touches_panel_edge": ["left"]},
+    ]
+    assert audit(image, {**config, "outline_pairs": []})["outline_comparisons"] == []
+    with pytest.raises(ValueError, match="two distinct configured views"):
+        audit(image, {**config, "outline_pairs": [["left", "hero"]]})
+
+
+def test_cli_writes_overlay_with_agreement_and_both_mismatch_colors(tmp_path):
+    image, config = fixture_sheet()
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((4, 10, 8, 14), fill="white")
+    draw.rectangle((44, 10, 48, 14), fill="white")
+    # Leave only the subjects in the crops so the background mask can use their borders.
+    config["panels"] = {"front": [0, 4, 40, 40], "rear": [40, 4, 80, 40]}
+    sheet, settings, report = (tmp_path / name for name in ("sheet.png", "config.json", "report.json"))
+    image.save(sheet)
+    settings.write_text(json.dumps(config), encoding="utf-8")
+    before = sheet.read_bytes()
+    result = subprocess.run([sys.executable, str(SCRIPT), "--sheet", str(sheet), "--config", str(settings),
+                             "--out", str(report), "--overlays", str(tmp_path)], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    outline = json.loads(report.read_text())["outline_comparisons"][0]
+    assert 0 < outline["iou"] < 1
+    with Image.open(tmp_path / outline["overlay"]) as overlay:
+        colors = {color for _, color in overlay.getcolors(maxcolors=10_000)}
+        assert {(85, 93, 105), (12, 107, 187), (207, 95, 19)} <= colors
+    assert sheet.read_bytes() == before
 
 
 def test_cli_writes_report_returns_failure_and_preserves_inputs(tmp_path):
