@@ -93,7 +93,7 @@ style, anatomy and other panels from that guide. Recheck the result; averaging t
 If the tool stops making useful progress, retain the best candidate and state the unresolved contradictions
 instead of claiming acceptance. No fixed number of edits guarantees consistency.
 
-## Coarse dimension audit
+## Dimension and outline audit
 
 Once the major design contradictions are repaired, measure approximate foreground bounds on label-free
 panel rectangles. Compare only dimensions that correspond to the same world axis:
@@ -130,7 +130,7 @@ Those boxes are for the pirate-cat sheet only: author new boxes for each layout.
 sheet so the audit can be repeated. From the mesh-jig checkout, with its virtual environment's Python:
 
 ```
-python skill/mesh-jig-reference-sheet/scripts/audit_sheet.py --sheet local-work/my-model/reference/sheet.png --config local-work/my-model/reference/audit-config.json --out local-work/my-model/reference/audit.json
+python skill/mesh-jig-reference-sheet/scripts/audit_sheet.py --sheet local-work/my-model/reference/sheet.png --config local-work/my-model/reference/audit-config.json --out local-work/my-model/reference/audit.json --overlays build/pirate-cat-outlines
 ```
 
 Exit 0 means the configured coarse comparisons pass; exit 1 means a spread exceeds tolerance; exit 2 means
@@ -146,6 +146,24 @@ use alpha mode as a subject mask. Thresholds are configurable; this is separate 
 model scoring. Touching a panel boundary is flagged for inspection, not silently interpreted as full extent.
 Expand a too-tight measurement rectangle and rerun before accepting its extent; retain the original model
 contract crops when builders are already using them, and document any small measurement difference.
+
+### Opposing outlines
+
+Front and rear, and left and right, should project the same outline after one view is flipped horizontally.
+This also holds for asymmetric subjects when the views are orthographic and the pose is fixed. The audit
+automatically checks `front` against `rear` (or `back`) and `left` (or `side`) against `right` when both views
+are present. Use `"outline_pairs": [["front", "rear"], ["side", "right"]]` to select pairs explicitly, or
+`"outline_pairs": []` to skip the check. Use only opposite orthographic projections.
+
+The audit flips the second mask, centers both foreground boxes, and scales each longest edge to 384 pixels,
+preserving aspect ratio. It reports intersection over union (IoU) in `outline_comparisons`. With `--overlays`,
+gray shows overlap, blue shows the first view only, and orange shows the flipped second view only. The dimension
+audit still sees the original sizes. Outline IoU is a diagnostic with no pass threshold.
+
+For opaque sheets, the outline mask compares each pixel against the median border color. A pixel is foreground
+if any RGB channel differs by more than `outline_background_distance` (default 24). Enclosed holes in that
+mask are filled so light paint can count as body. Alpha mode uses the alpha mask directly. Inspect the overlay
+for pale edges, shadows, and crop warnings before interpreting the number. Empty outline masks get a null score.
 
 ## Select and hand off
 
