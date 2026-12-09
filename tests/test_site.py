@@ -787,10 +787,14 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
     local_names.add('Qwen3.8 Flash Next, local')
     local_names.add('Qwen4-35B-A3B, local IQ4_XS (high)')
-    original_picks = [pick for pick in picks if pick['model'] not in local_names
+    budget_pick, = (pick for pick in picks if pick['src'] == 'showcase/explore-chicken-lady-astra-high-10k-20261210/model-01.glb')
+    assert budget_pick['facts']['triangles'] == 9914
+    assert budget_pick['facts']['stages']['model']['triangle_limit'] == 10000
+    original_picks = [pick for pick in picks if pick is not budget_pick and pick['model'] not in local_names
                       and '-api-repairs-20261207/' not in pick['src']]
     local_picks = [pick for pick in picks if pick['model'] in local_names]
-    assert set(tracks) == {p['src'] for p in original_picks}
+    effect_picks = [*original_picks, budget_pick]
+    assert set(tracks) == {p['src'] for p in effect_picks}
     assert len({pick['src'] for pick in picks}) == len(picks)
     assert len({pick['model'] for pick in local_picks}) == len(local_picks)
     for pick in local_picks:
@@ -808,9 +812,9 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     assert {re.fullmatch(fr'showcase/{slug}/model-01\.glb', pick['src'])[1] for pick in original_picks} == {
         'astra', 'carbon', 'fable', 'haiku', 'hydrogen', 'luna', 'neon', 'opus', 'sol', 'sonnet', 'terra',
     }
-    for pick in original_picks:
+    for pick in effect_picks:
         assert pick['animated'] and pick['facts']['stages']['rig']['passed']
-        dialogue = re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
+        dialogue = pick is budget_pick or re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
         expected = {'idle', 'walk', 'run', 'jump', 'flap'}
         if dialogue:
             expected.add('talk')
