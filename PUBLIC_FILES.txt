@@ -317,6 +317,12 @@ showcase/explore-caterpillar/model-07.glb
 showcase/explore-caterpillar/model-08.glb
 showcase/explore-caterpillar/release.json
 showcase/explore-caterpillar/summary.json
+showcase/explore-chicken-lady-astra-high-10k-20261210/README.md
+showcase/explore-chicken-lady-astra-high-10k-20261210/image-01.png
+showcase/explore-chicken-lady-astra-high-10k-20261210/model-01.glb
+showcase/explore-chicken-lady-astra-high-10k-20261210/outline-front.png
+showcase/explore-chicken-lady-astra-high-10k-20261210/release.json
+showcase/explore-chicken-lady-astra-high-10k-20261210/summary.json
 showcase/explore-chicken-lady-astra-high-20261202/README.md
 showcase/explore-chicken-lady-astra-high-20261202/animation-01.gif
 showcase/explore-chicken-lady-astra-high-20261202/model-01.glb
