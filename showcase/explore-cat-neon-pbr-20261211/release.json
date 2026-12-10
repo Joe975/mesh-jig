@@ -1,0 +1,12 @@
+{
+  "files": {
+    "README.md": "83d0b02af68be814801fdbf45d9185683d8b78f8faaeeaf81b2784bc643e47e4",
+    "image-01.png": "4282316958e9e66b060142a638c073eca4d3f28b46de36086316a64c19a24609",
+    "image-02.png": "ea5929229078ea6c13a8702fe6ef0cc116c3bb7abcc954486643449b52954967",
+    "image-03.png": "0e7e82568ae3e255b0bce8a58ffe18e3a325eec89f5df1279a087ef2bf95fa6d",
+    "model-01.glb": "6e39823273aef18abe93b3dfbcaf876d677534d10504616ca984e211893ba2b2",
+    "outline-front.png": "1e89d448692f66fabfe914ad88a1eb30b1d005e1a50ce3984af601cf4eef9cdf",
+    "summary.json": "78fc6ca178479c7e1195008344cd4d4704c27459602f7152a76119b30ad5349b"
+  },
+  "schema_version": 1
+}
