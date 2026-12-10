@@ -16,6 +16,7 @@ dependencies = ["numpy==2.5.0", "Pillow==12.2.0"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=1.2"]
+images = ["openai>=2"]
 dev = ["pytest>=8"]
 
 [project.scripts]

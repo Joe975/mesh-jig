@@ -1,6 +1,7 @@
 """mesh-jig: tools that build, render and measure a Blender model script against reference views.
 
     mesh-jig init <dir> [--name N] [--length 0.08 | --height 1.2] [--sheet sheet.png]  start a project
+    mesh-jig reference (--image picture.png | --prompt DESCRIPTION) [--height 2]   generate and audit a reference sheet
     mesh-jig sheet <project>                                              cut refs/ from the design sheet
     mesh-jig refs <project> [--region VIEW X0 Y0 X1 Y1] [--out DIR]       the reference views as the measures see them
     mesh-jig palette <project> [--colors 5] [--write]                     read a palette off the reference views
@@ -260,6 +261,20 @@ def cmd_sheet(a) -> int:
     for p in sheet.write_refs(project.load(a.project, getattr(a, "target", None))):
         print(p)
     return 0
+
+
+def cmd_reference(a) -> int:
+    from . import reference_sheet
+
+    try:
+        out, report = reference_sheet.run(image=a.image, prompt=a.prompt, height=a.height, length=a.length, out=a.out)
+    except OSError as error:
+        raise ValueError(f"could not prepare reference run: {error}") from None
+    if report["state"] == "review":
+        print(f"{out} | all six numeric checks passed. Ready for visual review.")
+        return 0
+    print(f"{out} | reference contract incomplete. See result.json and the attempt audits.", file=sys.stderr)
+    return 1
 
 
 def cmd_refs(a) -> int:
@@ -1117,6 +1132,16 @@ def parser() -> argparse.ArgumentParser:
     s = subs.add_parser("sheet", help="cut refs/ from the design sheet named in jig.json")
     s.add_argument("project", type=Path)
     s.set_defaults(fn=cmd_sheet)
+
+    s = subs.add_parser("reference", help="generate, crop and audit six reference views with the OpenAI Image API")
+    source = s.add_mutually_exclusive_group(required=True)
+    source.add_argument("--image", type=Path, help="one source image for the design")
+    source.add_argument("--prompt", help="a description of the subject and its pose")
+    size = s.add_mutually_exclusive_group()
+    size.add_argument("--height", type=float, help="optional physical height in metres")
+    size.add_argument("--length", type=float, help="optional physical length in metres")
+    s.add_argument("--out", type=Path, help="new run directory (defaults to a fresh directory in local-work/)")
+    s.set_defaults(fn=cmd_reference)
 
     s = subs.add_parser("refs", help="the reference views as the measures see them: boxes, ground lines, warnings")
     s.add_argument("project", type=Path)

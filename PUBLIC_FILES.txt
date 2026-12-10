@@ -27,6 +27,7 @@ docs/METRICS.md
 docs/ORGANIC.md
 docs/PUBLICATION.md
 docs/QUICKSTART.md
+docs/REFERENCE_BENCHMARK.md
 docs/RIGGING.md
 docs/SELECTIONS.md
 docs/SOUND.md
@@ -2096,6 +2097,8 @@ src/mesh_jig/production.py
 src/mesh_jig/profile.py
 src/mesh_jig/project.py
 src/mesh_jig/readiness.py
+src/mesh_jig/reference_audit.py
+src/mesh_jig/reference_sheet.py
 src/mesh_jig/references.py
 src/mesh_jig/render.py
 src/mesh_jig/resemblance.py
@@ -2195,6 +2198,7 @@ tests/test_publish_history.py
 tests/test_readiness.py
 tests/test_readiness_positions.py
 tests/test_readme.py
+tests/test_reference_sheet.py
 tests/test_reference_sheet_audit.py
 tests/test_references.py
 tests/test_render.py
