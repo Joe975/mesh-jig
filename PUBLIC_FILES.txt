@@ -276,6 +276,14 @@ showcase/explore-cat-neon-high-20261126/model-02.glb
 showcase/explore-cat-neon-high-20261126/outline-front.png
 showcase/explore-cat-neon-high-20261126/release.json
 showcase/explore-cat-neon-high-20261126/summary.json
+showcase/explore-cat-neon-pbr-20261211/README.md
+showcase/explore-cat-neon-pbr-20261211/image-01.png
+showcase/explore-cat-neon-pbr-20261211/image-02.png
+showcase/explore-cat-neon-pbr-20261211/image-03.png
+showcase/explore-cat-neon-pbr-20261211/model-01.glb
+showcase/explore-cat-neon-pbr-20261211/outline-front.png
+showcase/explore-cat-neon-pbr-20261211/release.json
+showcase/explore-cat-neon-pbr-20261211/summary.json
 showcase/explore-cat-qwen4-35b-local-20261205/README.md
 showcase/explore-cat-qwen4-35b-local-20261205/animation-01.gif
 showcase/explore-cat-qwen4-35b-local-20261205/image-01.png
