@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI on ChatGPT subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 15,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "gpt-6.2-astra",
+  "notes": [
+    "The delivered scene draws 24,680 triangles including the sword, under a 50,000-triangle cap, and holds the frozen six-clip rig contract.",
+    "Missed static gates: colour zones in place 0.511 (min 0.6); resemblance 0.553 (min 0.6). Walk and run soles can slide at the measured travel speeds. The taunt grip sits lower on the hilt than the footage. Sampled checks do not certify clearance between samples.",
+    "Subscription run: no per-run charge was reported.",
+    "The public GLB renames the three sword clips to taunt, overhead_chop and horizontal_slash and strips names and metadata; the skin and animation tracks are unchanged."
+  ],
+  "result": {
+    "gates_passed": 4,
+    "gates_total": 6,
+    "numeric_score": 0.7169
+  },
+  "schema_version": 1,
+  "scope": "One run: 15 scored bodies, a separate sword and a six-clip rig. Time is about 230 minutes of session time, excluding a ChatGPT usage-limit pause.",
+  "title": "Anime swordsman: GPT-6.2 Astra High at 50,000 triangles"
+}
