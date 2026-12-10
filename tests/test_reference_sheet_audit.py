@@ -128,6 +128,19 @@ def test_outline_uses_alpha_and_reports_a_clipped_view():
         audit(image, {**config, "outline_pairs": [["left", "hero"]]})
 
 
+def test_background_mode_uses_neutral_silhouettes_for_both_dimensions_and_overlap():
+    image = Image.new("RGB", (60, 30), "white")
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((5, 6, 16, 21), fill="#aaaaaa")
+    draw.rectangle((42, 6, 53, 21), fill="#666666")
+    config = {"mode": "background", "panels": {"top": [0, 0, 30, 30], "underside": [30, 0, 60, 30]},
+              "outline_pairs": [["top", "underside"]],
+              "comparisons": [{"axis": "width", "views": ["top", "underside"]}]}
+    result = audit(image, config)
+    assert result["comparisons"][0]["values"] == [12, 12]
+    assert result["outline_comparisons"][0]["iou"] == 1.0
+
+
 def test_cli_writes_overlay_with_agreement_and_both_mismatch_colors(tmp_path):
     image, config = fixture_sheet()
     draw = ImageDraw.Draw(image)

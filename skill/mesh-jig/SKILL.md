@@ -199,8 +199,9 @@ the selected reference before comparing model attempts.
 mesh-jig init <dir> --length <metres> --sheet <image>
 ```
 
-Then look at the sheet, set one crop box per view in `jig.json` (`sheet.crops`: hero, top, side, rear; `mask` out
-any title text), run `mesh-jig sheet <dir>`, then `mesh-jig refs <dir> --out <another dir>` and fix the crops until
+For an equal-cell, label-free sheet, replace `sheet.crops` in `jig.json` with `sheet.grid` in the order used in
+the generation prompt. For other layouts set an explicit crop box per view and use `mask` for title text.
+Run `mesh-jig sheet <dir>`, then `mesh-jig refs <dir> --out <another dir>` and fix the crops until
 it prints no `!` line (a view touching the picture's edge, a label or shadow taken as subject) and each
 `<view>_seen.png` shows the subject and nothing else. Its camera lines say which way each view must face. With
 `model.height_m` set it also writes `<view>_ruled.png`: the view with lines at round Blender coordinates, to read

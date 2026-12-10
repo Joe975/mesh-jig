@@ -60,6 +60,7 @@ picture-right points. For the cameras of a project's `jig.json`, plus the
 | `right` | the subject's right side | the front faces right |
 | `rear` | the back | the subject's left is on the left |
 | `top` | from straight above | the front points down |
+| `underside` | from straight below | the front points down |
 | `hero` | a three-quarter view | compared for you to look at; not a metric projection |
 
 The four default (craft) cameras are in [Cameras](#cameras). Draw `front`, `side`, `right`, `rear` and `top`
@@ -349,6 +350,19 @@ Which outline table a project gets, first that applies:
    the subject's longest extent, and a GLB is compared at its own size. No such shot: no table.
 
 ## sheet
+
+For a regular grid on a flat background, list the view names in row order. Use `null` for an empty cell.
+
+```json
+"sheet": {"source": "sheet.png", "grid": [["front", "side", "top"], ["rear", "right", "underside"]]}
+```
+
+`mesh-jig sheet` splits the image into equal cells, finds foreground against the sheet border's median colour,
+and crops around each box with padding. It preserves pixel scale. A missing subject or foreground touching a
+cell boundary stops the grid cut. For unequal cells, add `"find_gutters": true` inside `sheet`. This uses the
+midpoints of the uninterrupted blank strips between foreground bands. It requires one band per declared row
+and column. Check the resulting views with `mesh-jig refs`. For layouts that need specific boxes or masking,
+use `crops` instead of `grid`.
 
 ```json
 "sheet": {"source": "sheet.png", "mask_sample_x": 8,

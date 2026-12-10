@@ -9,7 +9,11 @@ For video or photos of a physical object, use the
 [video/photo reference workflow](../skill/mesh-jig-video-reference/SKILL.md) to make a six-view photo sheet
 before configuring the project. Its command examples use generic filenames; no source media is bundled.
 
-Supply `concept.png`:
+The [reference-sheet skill](../skill/mesh-jig-reference-sheet/SKILL.md#run-from-one-input) shows how to
+generate, crop and score six views with `mesh-jig reference`. Supply one source image or a description
+and optionally the model's height or length in metres. See the [benchmark results](REFERENCE_BENCHMARK.md).
+
+If you already have a sheet, supply `concept.png`:
 
 ```
 mesh-jig doctor
@@ -19,8 +23,8 @@ mesh-jig init local-work/my-model --sheet concept.png
 `init` copies the image and creates full-sheet placeholder crops with a craft contract.
 Before cutting references, edit `jig.json` and `brief.md`:
 
-1. Set `sheet.crops` boxes `[x0,y0,x1,y1]`. Leave room around each silhouette; exclude labels and
-   shadows. See [reference views and masks](JIG.md#reference-views).
+1. Use [`sheet.grid`](JIG.md#sheet) for a regular label-free grid. For other layouts, set `sheet.crops`
+   boxes `[x0,y0,x1,y1]`. Leave room around each silhouette and exclude labels and shadows.
 2. Set dimensions, triangle/colour requirements and cameras. Characters need `height_m` and explicit
    orthographic `model.shots` instead of craft `length_m`/`forward`. Follow [the organic workflow](ORGANIC.md)
    and replace template calibration values with measured reference values.

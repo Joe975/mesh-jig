@@ -90,6 +90,74 @@ def test_the_sheet_is_cut_into_masked_views(tmp_path):
     assert Image.open(root / "refs" / "side.png").size == (200, 100)
 
 
+def test_sheet_cli_crops_grid_cells_at_original_scale_and_is_repeatable(tmp_path):
+    grid = [["front", "side", "rear"], ["right", "top", None]]
+    root = write_jig(tmp_path / "grid", sheet={"source": "s.png", "grid": grid})
+    # Uneven pixel dimensions leave the extra row/column in the last cells.
+    a = np.full((101, 151, 3), 255, dtype=np.uint8)
+    a[6:15, 10:20] = (50, 50, 50)
+    a[20:30, 71:83] = (170, 35, 60)
+    a[22:34, 112:120] = (30, 120, 60)
+    a[60:78, 9:21] = (60, 50, 200)
+    a[71:83, 70:90] = (60, 97, 120)
+    Image.fromarray(a).save(root / "s.png")
+    assert cli.main(["sheet", str(root)]) == 0
+    paths = {p.stem: p for p in (root / "refs").iterdir()}
+    assert set(paths) == {"front", "side", "rear", "right", "top"}
+    with Image.open(paths["front"]) as crop:
+        assert np.array_equal(np.asarray(crop), a[4:17, 8:22])
+    with Image.open(paths["top"]) as crop:
+        assert np.array_equal(np.asarray(crop), a[69:85, 68:92])
+    first = {name: p.read_bytes() for name, p in paths.items()}
+    assert cli.main(["sheet", str(root)]) == 0
+    assert first == {name: p.read_bytes() for name, p in paths.items()}
+
+
+def test_grid_readiness_failure_leaves_existing_refs_usable(tmp_path):
+    grid = [["front", "rear"], ["side", None]]
+    root = write_jig(tmp_path / "grid", sheet={"source": "s.png", "grid": grid})
+    view(root / "refs" / "front.png", 21, 17)
+    before = (root / "refs" / "front.png").read_bytes()
+    a = np.full((80, 100, 3), 255, dtype=np.uint8)
+    a[8:24, 30:60] = 20  # crosses the vertical grid line
+    a[50:60, 72:85] = 20  # unexpected rendering in a blank slot
+    Image.fromarray(a).save(root / "s.png")
+    with pytest.raises(ValueError, match="front: foreground touches a cell edge.*"
+                        "rear: foreground touches a cell edge.*side: no foreground.*expected blank cell"):
+        sheet.write_refs(project.load(root))
+    assert (root / "refs" / "front.png").read_bytes() == before
+    assert {p.name for p in (root / "refs").iterdir()} == {"front.png"}
+
+
+def test_grid_can_find_clear_gutters_between_unequal_cells(tmp_path):
+    grid = [["front", "side", "top"], ["rear", "right", "underside"]]
+    spec = {"source": "s.png", "grid": grid, "find_gutters": True}
+    root = write_jig(tmp_path / "grid", sheet=spec)
+    a = np.full((100, 120, 3), 255, dtype=np.uint8)
+    for start in (8, 58):
+        a[start:start+22, 5:15] = 50
+        a[start:start+15, 29:91] = 80
+        a[start:start+22, 106:112] = 120
+    image = Image.fromarray(a)
+    image.save(root / "s.png")
+    with pytest.raises(ValueError, match="touches a cell edge"):
+        sheet.grid_crops(image, grid)
+    assert cli.main(["sheet", str(root)]) == 0
+    assert set(project.load(root).references) == {name for row in grid for name in row}
+    with Image.open(root / "refs" / "side.png") as crop:
+        assert np.array_equal(np.asarray(crop), a[6:25, 27:93])
+
+    a[10:12, 14:30] = 80  # joins two column bands across the gutter
+    with pytest.raises(ValueError, match="3 columns separated by clear blank gutters"):
+        sheet.grid_crops(Image.fromarray(a), grid, find_gutters=True)
+
+
+@pytest.mark.parametrize("grid", [[["front"], ["side", "top"]], [["front", "FRONT"]], [["../front"]]])
+def test_sheet_grid_rejects_invalid_layouts(grid):
+    with pytest.raises(ValueError, match=r"sheet\.grid"):
+        sheet.grid_crops(Image.new("RGB", (90, 60), "white"), grid)
+
+
 def test_the_sheet_refuses_a_box_outside_the_image_and_a_project_without_a_sheet(tmp_path):
     root = write_jig(tmp_path / "p", sheet={"source": "s.png", "crops": {"hero": {"box": [0, 0, 400, 200]}}})
     make_sheet(root / "s.png")
