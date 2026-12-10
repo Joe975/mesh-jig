@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code on Max subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 29,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-opus-5-5",
+  "notes": [
+    "The delivered scene draws 9,280 triangles including the sword, under a 10,000-triangle cap, and holds the frozen six-clip rig contract.",
+    "Missed static gates: colour zones in place 0.530 (min 0.6); resemblance 0.529 (min 0.6). No facial rig: the taunt laugh is head and chest motion only. Walk and run toes skate at toe-off; a 15 mm ankle seam can open. Sampled checks do not certify clearance between samples.",
+    "Subscription run: no per-run charge was reported.",
+    "The public GLB renames the three sword clips to taunt, overhead_chop and horizontal_slash and strips names and metadata; the skin and animation tracks are unchanged."
+  ],
+  "result": {
+    "gates_passed": 4,
+    "gates_total": 6,
+    "numeric_score": 0.7047
+  },
+  "schema_version": 1,
+  "scope": "One run: 29 scored bodies, a separate sword and a six-clip rig. Time is about 460 minutes of session time, excluding a reboot pause.",
+  "title": "Anime swordsman: Opus 5.5 High at 10,000 triangles"
+}

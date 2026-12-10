@@ -226,53 +226,61 @@ def test_qwen4_horror_retains_failed_game_status_and_unpriced_cost_scope():
     assert efficiency['total_usd'] == 1.570083 and 'unpriced' in efficiency['kind']
 
 
-def test_swordsman_only_offers_the_current_shared_contract():
+def test_swordsman_shows_the_shared_reference_tier_builds():
     import html
     import json
     import struct
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="anime-swordsman">', 1)[1].split('</section>', 1)[0]
+    sheet = 'showcase/reference-anime-swordsman-20261210/image-01.png'
+    assert f'<img class="sheet" src="{sheet}" width="1536" height="2096"' in section and sheet in PUBLIC
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
-    local_names = ['Qwen4-35B-A3B, local', 'Qwen3.8 Flash Next, local']
-    retained = [pick for pick in picks if pick['model'] not in local_names]
-    local_picks = [pick for pick in picks if pick['model'] in local_names]
-    assert [pick['model'] for pick in retained] == ['GPT-6.2 Sol high, Codex', 'GPT-6.2 Astra high, Codex']
-    names = ['guard', 'overhead_chop', 'spinning_horizontal_slash', 'taunt', 'attack_run']
-    for pick in retained:
-        assert pick['clipLabels'] == names
-        assert pick['score'] is None and pick['best'] is None and pick['builds'] is None
-        assert pick['facts']['stages']['rig']['passed'] is True
-        clips = pick['facts']['stages']['clips']
+    expected = [  # model, cap, score, best, evaluations, triangles, minutes, approximate
+        ('Gemini 4 Neon High, Antigravity CLI (25k)', 25000, .7637, .7637, 30, 16624, 296, False),
+        ('Gemini 4 Neon High, Antigravity CLI (50k)', 50000, .7594, .7594, 30, 41856, 375, False),
+        ('Gemini 4 Neon High, Antigravity CLI (10k)', 10000, .7435, .7435, 23, 9368, 273, False),
+        ('Opus 5.5 High, Claude Code (50k)', 50000, .724, .724, 21, 46114, 520, True),
+        ('GPT-6.2 Astra High, Codex CLI (50k)', 50000, .7169, .7243, 15, 24680, 230, True),
+        ('GPT-6.2 Astra High, Codex CLI (25k)', 25000, .7123, .7131, 17, 21032, 210, True),
+        ('GPT-6.2 Astra High, Codex CLI (10k)', 10000, .7112, .712, 23, 9990, 200, True),
+        ('Opus 5.5 High, Claude Code (10k)', 10000, .7047, .7047, 29, 9280, 460, True),
+        ('Opus 5.5 High, Claude Code (25k)', 25000, .6932, .6935, 13, 24796, 405, True),
+    ]
+    assert [p['model'] for p in picks] == [row[0] for row in expected]
+    assert 'data-start="0"' in section, 'opens on the highest score'
+    names = ['idle', 'walk', 'run', 'taunt', 'overhead_chop', 'horizontal_slash']
+    motion = {'run', 'taunt', 'overhead_chop', 'horizontal_slash'}
+    for pick, (model, cap, score, best, builds, triangles, minutes, approx) in zip(picks, expected):
+        facts = pick['facts']
+        assert (pick['score'], pick['best'], pick['builds'], pick['effort']) == (score, best, builds, 'high')
+        assert (facts['triangles'], facts['stages']['model']['triangle_limit']) == (triangles, cap)
+        assert triangles <= cap and facts['cost'] == 'not reported (subscription)'
+        assert facts['minutes'] == minutes and bool(facts.get('minutes_approx')) == approx
+        assert pick['clipLabels'] == names and pick['animated']
+        assert facts['stages']['rig']['passed'] is True
+        clips = facts['stages']['clips']
         assert set(clips) == set(names) and all(clip['passed'] for clip in clips.values())
-        assert [clips[name]['metrics']['seconds'] for name in names] == [2, 3, 2.3, 4.4, 2]
-        assert [name for name in names if clips[name]['metrics']['loop']] == ['guard', 'attack_run']
-        assert 'terrain' not in pick and 'motionRefs' not in pick
-        assert pick['src'] in PUBLIC
+        assert [clips[name]['metrics']['seconds'] for name in names] == [2, 1, .6, 4.4, 3, 3]
+        assert [name for name in names if clips[name]['metrics']['loop']] == ['idle', 'walk', 'run']
+        assert set(pick['motionRefs']) == motion and 'terrain' not in pick
+        for ref in pick['motionRefs'].values():
+            assert ref['gif'] in PUBLIC and ref['poster'] in PUBLIC and 'MiniMax H3' in ref['caption']
+        assert pick['src'] in PUBLIC and pick['outline'] in PUBLIC
         raw = (ROOT / pick['src']).read_bytes()
         length = struct.unpack_from('<I', raw, 12)[0]
-        assert len(json.loads(raw[20:20+length])['animations']) == len(names)
-    assert sorted(pick['model'] for pick in local_picks) == sorted(local_names[:len(local_picks)])
-    for pick in local_picks:
-        assert pick['src'] in PUBLIC and pick['provider'] == 'Alibaba (Qwen)'
-        assert 'terrain' not in pick and 'motionRefs' not in pick
-        if pick['animated']:
-            assert pick['clipLabels'] == names
-            raw = (ROOT / pick['src']).read_bytes()
-            length = struct.unpack_from('<I', raw, 12)[0]
-            native = json.loads(raw[20:20+length])['animations']
-            assert [animation['name'] for animation in native] == [
-                'guard', 'overhead_chop', 'spinning_slash', 'taunt', 'attack_run']
-            clips = pick['facts']['stages']['clips']
-            assert list(clips) == names
-            assert [clips[name]['metrics']['seconds'] for name in names] == [2, 3, 2.3, 4.4, 2]
-        else:
-            assert 'No playable rig' in pick['warning']
-    assert 'heel dips 6.9 mm' in retained[0]['warning'] and 'crossguard intersections' in retained[1]['warning']
+        assert [a['name'] for a in json.loads(raw[20:20 + length])['animations']] == names
+        assert 'Sampled checks do not certify clearance' in pick['warning']
+    assert 'Nine builds from three subscription drivers' in section
+    for slug in ('explore-anime-swordsman-sol-high-20261126', 'explore-anime-swordsman-astra-high-20261126',
+                 'explore-anime-swordsman-qwen4-35b-local-20261205'):
+        # Replaced in the gallery; the sealed packages stay in the repository.
+        assert f'showcase/{slug}/' not in section and (ROOT / 'showcase' / slug / 'release.json').is_file()
+    assert 'showcase/reference-anime-swordsman/' not in section, 'the replaced sheet package stays, unshown'
     for slug in ('explore-anime-swordsman-astra-high-20261116',
                  'explore-anime-swordsman-sol62-high-20261118',
                  'explore-anime-swordsman-qwen38-local-high-20261119',
                  'reference-anime-swordsman-motion'):
-        assert slug not in section and not (ROOT / 'showcase' / slug).exists()
+        assert f'showcase/{slug}/' not in section and not (ROOT / 'showcase' / slug).exists()
     assert not (ROOT / 'site/terrain/swordsman-qwen38.json').exists()
     registry = json.loads((ROOT / 'site/terrain/characters.json').read_text(encoding='utf-8'))
     assert 'swordsman-qwen38-high-v1' not in registry['characters']

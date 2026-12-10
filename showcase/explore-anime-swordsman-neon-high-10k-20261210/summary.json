@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Antigravity CLI through a file-only broker",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 23,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 16380
+  },
+  "model": "gemini-4-neon-high",
+  "notes": [
+    "The delivered scene draws 9,368 triangles including the sword, under a 10,000-triangle cap, and holds the frozen six-clip rig contract.",
+    "Missed static gates: colour zones in place 0.513 (min 0.6); resemblance 0.562 (min 0.6). Sampled checks do not certify clearance between samples.",
+    "Subscription run: no per-run charge was reported.",
+    "The public GLB renames the three sword clips to taunt, overhead_chop and horizontal_slash and strips names and metadata; the skin and animation tracks are unchanged."
+  ],
+  "result": {
+    "gates_passed": 4,
+    "gates_total": 6,
+    "numeric_score": 0.7435
+  },
+  "schema_version": 1,
+  "scope": "One run: 23 scored bodies, a separate sword and a six-clip rig. Time is 273 minutes from launch to delivery.",
+  "title": "Anime swordsman: Gemini 4 Neon High at 10,000 triangles"
+}
