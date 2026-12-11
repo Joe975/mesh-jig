@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI on ChatGPT subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 0,
+    "cached_prompt_tokens": 14226944,
+    "completion_tokens": 34615,
+    "driver_turns": null,
+    "evaluations": 9,
+    "model_calls": null,
+    "prompt_tokens": 14407627,
+    "reasoning_tokens": 4227,
+    "runtime_seconds": 1540.3
+  },
+  "model": "gpt-6.3-astra",
+  "notes": [
+    "The visual pick a09b scored 0.5556; a08 was the numeric best at 0.5571. 3 of 3 rig builds passed.",
+    "Resemblance 0.404 clears the 0.400 gate narrowly. Both clips pass the native rig checks; sprint skate peaks at 0.042 m/s and the leap moves the root 0.9 m forward. Terrain and runtime IK were outside the trial.",
+    "The Codex subscription did not report a per-run charge.",
+    "The gallery export strips joint names and keeps the skin and animation tracks."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5556
+  },
+  "schema_version": 1,
+  "scope": "Nine successful static evaluations of ten submissions, then a three-build rig stage resumed in the same session. Time covers both turns, excluding the gap between them.",
+  "title": "Six-limbed horror: GPT-6.3 Astra High"
+}
