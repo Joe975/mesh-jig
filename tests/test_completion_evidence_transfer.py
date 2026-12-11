@@ -36,9 +36,14 @@ def test_real_loop_persists_literal_evidence_before_next_call(workflow, completi
                                         "mesh_jig_completion": completion}
     report = run(chat, 2)
     assert evidence(report, kind) == [completion, completion]
-    assert report["turns"] == 2 and report["tool_calls"] == 2
+    assert report["turns"] == 2
     assert report["prompt_tokens"] == 200 and report["completion_tokens"] == 20
-    assert (root / "attempts/a01" / script).read_text() == "complete"
+    written = root / "attempts/a01" / script
+    if kind == "rig" and completion["finish_reason"] == "length":
+        assert report["truncated_replies"] == 2 and report["tool_calls"] == 0
+        assert not written.exists()
+    else:
+        assert report["tool_calls"] == 2 and written.read_text() == "complete"
 
 
 def test_missing_evidence_never_invents_a_finish_reason(workflow):
@@ -73,7 +78,7 @@ def test_reused_provider_dictionary_cannot_rewrite_earlier_evidence(workflow):
 
 def test_rejected_tool_batch_keeps_ending_evidence_without_executing(workflow):
     kind, root, _, run = workflow
-    completion = {"finish_reason": "length", "ambiguous": False}
+    completion = {"finish_reason": "stop", "ambiguous": False}
     def chat(messages, schemas):
         return {"tool_calls": [tool("write_file", '{"path":')]}, {
             "completion_tokens": 32768, "mesh_jig_completion": completion}

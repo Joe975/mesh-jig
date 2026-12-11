@@ -121,6 +121,19 @@ def priced(monkeypatch, cost):
     return calls
 
 
+def test_local_qwen4_visual_report_estimates_electricity_from_completion_tokens(seed, monkeypatch):
+    install_loop(monkeypatch, (.8,))
+    calls = priced(monkeypatch, None)
+    result, out = visual_agent.run(seed, backend("qwen4-35b-a3b-iq4"), attempts=1, log=lambda s: None)
+    assert result["completion_tokens"] == len(calls) * 5
+    assert result["cost_usd"] == round(len(calls) * 5 * 0.035 / 1_000_000, 6)
+    assert result["cost_kind"] == "estimated"
+    assert json.loads((out / "report.json").read_text())["cost_basis"] == "gpu_electricity"
+    assert not llm.gpu_electricity_report("qwen4-35b-a3b", llm.DEFAULT_URL, 100_000)
+    assert not llm.gpu_electricity_report("qwen4-35b-a3b", "https://localhost.example", 100_000)
+    assert not llm.gpu_electricity_report("qwen4-35b-a3b", "http://localhost:1234/v1", 0)
+
+
 def test_openrouter_cap_holds_the_reported_cost(seed, monkeypatch):
     install_loop(monkeypatch, (.8, .6, .7))
     calls = priced(monkeypatch, .4)
@@ -194,7 +207,7 @@ def test_the_reviewer_can_think_at_its_own_effort(seed, monkeypatch):
 
 
 @pytest.mark.parametrize("model,url,asked,given", [
-    ("claude-fable-5-2", gauntlet.URL, None, anthropic_sweep.MAX_OUTPUT_TOKENS),
+    ("claude-fable-5-2", gauntlet.URL, None, 120_000),
     ("claude-fable-5-2", gauntlet.URL, 40000, 40000),
     ("local", "http://localhost:1234/v1", None, gauntlet.MAX_TOKENS),
 ])

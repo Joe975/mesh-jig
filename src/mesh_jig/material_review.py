@@ -9,6 +9,12 @@ from . import glb
 
 MAPS = {"normal_map": "normalTexture", "roughness_map": "metallicRoughnessTexture",
         "occlusion_map": "occlusionTexture", "emission_map": "emissiveTexture"}
+FACTORS = {"roughness": "roughnessFactor", "metallic": "metallicFactor"}   # 0..1, on pbrMetallicRoughness
+TRANSFORM = "KHR_texture_transform"
+
+
+def number(value, low, high):
+    return type(value) in (int, float) and low < value <= high
 
 
 def validate(rows):
@@ -20,7 +26,7 @@ def validate(rows):
                                             for k in ("region", "cue", "check")):
             raise ValueError("each material decision needs a region, reference cue and visual check")
         channels = row.get("channels")
-        if not isinstance(channels, dict) or set(channels) - (MAPS.keys() | {"roughness", "emission"}):
+        if not isinstance(channels, dict) or set(channels) - (MAPS.keys() | FACTORS.keys() | {"emission"}):
             raise ValueError(f"{row['region']}: unknown or missing channels")
         nodes = row.get("nodes", [])
         if not isinstance(nodes, list) or any(not isinstance(n, str) or not n.strip() for n in nodes):
@@ -37,13 +43,17 @@ def validate(rows):
                     or len(rgb) != 3 or any(type(x) not in (int, float) or not 0 <= x <= 1 for x in rgb)
                     or not max(rgb)):
                 raise ValueError("emission_rgb needs three linear 0..1 values with a nonzero component")
+        if "normal_strength" in row and not ("normal_map" in channels and number(row["normal_strength"], 0, 4)):
+            raise ValueError("normal_strength needs the normal_map channel and a scale above 0, at most 4")
+        if "tile" in row and not (set(channels) & MAPS.keys() and number(row["tile"], 0, 256)):
+            raise ValueError("tile needs a map channel and a repeat count above 0, at most 256")
         if any(n in claimed for n in nodes) or len(set(nodes)) != len(nodes):
             raise ValueError("combine decisions for the same mesh node into one entry")
         claimed.update(nodes)
         for key, value in channels.items():
-            if key == "roughness":
+            if key in FACTORS:
                 if type(value) not in (float, int) or not 0 <= value <= 1:
-                    raise ValueError("roughness must be a factor from 0 to 1")
+                    raise ValueError(f"{key} must be a factor from 0 to 1")
             elif value is not True:
                 raise ValueError(f"{key} must be true when selected")
 
@@ -101,9 +111,9 @@ def check(path, rows):
                         mat = (indexed(doc.get("materials", []), prim["material"], "material")
                                if "material" in prim else {})
                         pbr = mat.get("pbrMetallicRoughness", {})
-                        if key == "roughness":
-                            if not math.isclose(pbr.get("roughnessFactor", 1), expected, abs_tol=1e-5):
-                                raise ValueError(f"expected roughness factor {expected}")
+                        if key in FACTORS:
+                            if not math.isclose(pbr.get(FACTORS[key], 1), expected, abs_tol=1e-5):
+                                raise ValueError(f"expected {key} factor {expected}")
                         elif key == "emission" or key == "emission_map":
                             if max(mat.get("emissiveFactor", [0, 0, 0])) <= 0:
                                 raise ValueError("emissive factor is black")
@@ -117,6 +127,15 @@ def check(path, rows):
                                 raise ValueError("occlusion strength is zero")
                             if key == "roughness_map" and pbr.get("roughnessFactor", 1) == 0:
                                 raise ValueError("roughness factor is zero")
+                            if (key == "normal_map" and "normal_strength" in row
+                                    and not math.isclose(slot.get("scale", 1), row["normal_strength"], abs_tol=1e-5)):
+                                raise ValueError(f"expected normal scale {row['normal_strength']}")
+                            scale = slot.get("extensions", {}).get(TRANSFORM, {}).get("scale", [1, 1])
+                            want = row.get("tile", 1)
+                            if not np.allclose(scale, [want, want], atol=1e-5):
+                                raise ValueError(f"expected the map tiled {want} times, found {scale}")
+                            if want != 1 and TRANSFORM not in doc.get("extensionsUsed", []):
+                                raise ValueError(f"{TRANSFORM} is not declared in extensionsUsed")
                             check_map(doc, blob, prim, slot)
                     except (KeyError, ValueError, IndexError, OSError) as exc:
                         issues.append(f"{name} primitive {number} {key}: {exc}")
@@ -165,8 +184,9 @@ def apply(source, output, root, rows):
                 mat = copy.deepcopy(materials[old]) if old is not None else {}
                 mat["name"] = row["region"]
                 pbr = mat.setdefault("pbrMetallicRoughness", {})
-                if "roughness" in channels:
-                    pbr["roughnessFactor"] = channels["roughness"]
+                for key, field in FACTORS.items():
+                    if key in channels:
+                        pbr[field] = channels[key]
                 if "emission" in channels or "emission_map" in channels:
                     if "emission_rgb" in row:
                         mat["emissiveFactor"] = row["emission_rgb"]
@@ -193,7 +213,15 @@ def apply(source, output, root, rows):
                         slots.append(dict(source=len(images)-1))
                         textures[path] = len(slots)-1
                     target = pbr if key == "roughness_map" else mat
-                    target[MAPS[key]] = {"index": textures[path]}
+                    slot = target[MAPS[key]] = {"index": textures[path]}
+                    if key == "normal_map" and "normal_strength" in row:
+                        slot["scale"] = row["normal_strength"]
+                    if row.get("tile", 1) != 1:
+                        # Repeats the map across the atlas UVs; glTF's default sampler wraps with REPEAT.
+                        slot["extensions"] = {TRANSFORM: {"scale": [row["tile"], row["tile"]]}}
+                        used = doc.setdefault("extensionsUsed", [])
+                        if TRANSFORM not in used:
+                            used.append(TRANSFORM)
                 assigned[old] = prim["material"] = len(materials)
                 materials.append(mat)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -207,3 +235,66 @@ def apply(source, output, root, rows):
         os.replace(pending, output)
     finally:
         pending.unlink(missing_ok=True)
+
+
+def core_uvs(source, output):
+    """Copy a finished GLB with every `tile` (KHR_texture_transform scale) moved into a scaled second UV set, which
+    core glTF readers and the showcase sanitizer accept: each tiled material's maps read TEXCOORD_n = TEXCOORD_0 *
+    scale instead of carrying the extension. Looks the same; adds one UV set to each tiled primitive."""
+    from . import rig
+
+    doc, binary = glb.read_glb(source)
+    blob = bytearray(binary)
+    materials = doc.get("materials", [])
+
+    def slots(mat):
+        pbr = mat.get("pbrMetallicRoughness", {})
+        return [s for s in (pbr.get("baseColorTexture"), pbr.get("metallicRoughnessTexture"), mat.get("normalTexture"),
+                            mat.get("occlusionTexture"), mat.get("emissiveTexture")) if s]
+
+    def scale_of(mat):
+        found = {tuple(s["extensions"][TRANSFORM].get("scale", [1, 1])) for s in slots(mat)
+                 if TRANSFORM in s.get("extensions", {})}
+        if len(found) > 1:
+            raise ValueError(f"material {mat.get('name')}: maps tiled differently; one scale per material")
+        for s in slots(mat):
+            other = set(s.get("extensions", {}).get(TRANSFORM, {})) - {"scale"}
+            if other:
+                raise ValueError(f"material {mat.get('name')}: only a texture transform's scale can move to UVs")
+        return found.pop() if found else None
+
+    scales = {i: scale_of(m) for i, m in enumerate(materials)}
+    for mesh in doc.get("meshes", []):
+        for prim in mesh["primitives"]:
+            scale = scales.get(prim.get("material"))
+            if not scale:
+                continue
+            attrs = prim["attributes"]
+            uv = glb.accessor(doc, blob, attrs["TEXCOORD_0"])
+            index = 1 + max(int(k.split("_")[1]) for k in attrs if k.startswith("TEXCOORD_"))
+            attrs[f"TEXCOORD_{index}"] = rig.append_accessor(doc, blob, (uv * np.array(scale)).astype(np.float32),
+                                                              "VEC2")
+            prim.setdefault("mesh_jig_uv", index)
+    for i, mat in enumerate(materials):
+        if not scales[i]:
+            continue
+        indices = {p.pop("mesh_jig_uv") for mesh in doc["meshes"] for p in mesh["primitives"]
+                   if p.get("material") == i and "mesh_jig_uv" in p}
+        if len(indices) != 1:
+            raise ValueError(f"material {mat.get('name')}: its primitives would need different UV sets")
+        index = indices.pop()
+        for s in slots(mat):
+            if TRANSFORM in s.get("extensions", {}):
+                del s["extensions"][TRANSFORM]
+                if not s["extensions"]:
+                    del s["extensions"]
+                s["texCoord"] = index
+    for mesh in doc.get("meshes", []):
+        for prim in mesh["primitives"]:
+            prim.pop("mesh_jig_uv", None)
+    used = [e for e in doc.get("extensionsUsed", []) if e != TRANSFORM]
+    if used:
+        doc["extensionsUsed"] = used
+    else:
+        doc.pop("extensionsUsed", None)
+    rig.write_glb(output, doc, blob)

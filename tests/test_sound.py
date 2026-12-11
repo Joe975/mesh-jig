@@ -259,6 +259,35 @@ def test_the_sound_agent_writes_builds_and_delivers_over_a_scripted_chat(sound_d
     assert json.loads((sound_dir / "out" / "report.json").read_text())["workflow"] == "sound"
 
 
+def test_sound_resume_keeps_the_measured_build_and_its_spectrogram(sound_dir):
+    def reply(name, **args):
+        return {"role": "assistant", "tool_calls": [
+            {"id": name, "function": {"name": name, "arguments": json.dumps(args)}},
+        ]}, {}
+
+    replies = iter([reply("write_file", path="attempts/a01/sounds.py", text=GOOD),
+                    reply("build", script="attempts/a01/sounds.py")])
+
+    def interrupted(messages, schemas):
+        try:
+            return next(replies)
+        except StopIteration:
+            raise KeyboardInterrupt from None
+
+    out = sound_dir / "out"
+    with pytest.raises(KeyboardInterrupt):
+        sound_agent.run(sound_dir, interrupted, builds=1, out=out, model="old")
+
+    def finish(messages, schemas):
+        assert "BUILT AND IN CONTRACT" in json.dumps(messages)
+        assert "data:image/" in json.dumps(messages)
+        return reply("done", best="a01", summary="deliver")
+
+    report = sound_agent.run(sound_dir, finish, builds=1, out=out, model="new", resume=True)
+    assert report["done"] and report["builds"] == 1 and report["model"] == "new"
+    assert (sound_dir / "delivered" / "call.wav").is_file()
+
+
 def test_sound_commands(sound_dir, tmp_path, capsys):
     assert cli.main(["sound-cues", str(sound_dir / "animated.glb")]) == 0
     assert "step: 1 s, loops; footfalls" in capsys.readouterr().out

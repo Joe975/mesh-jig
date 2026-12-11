@@ -267,10 +267,11 @@ class Tools:
                     "deliver."), []
         entry = {"name": attempt.name, "ok": False, "note": str(args.get("note") or "")[:300]}
         (attempt / FAILED).unlink(missing_ok=True)
+        pending = attempt / ".rig.glb"
         try:
-            report = rig.build(self.source, script, self.spec, attempt / BUILT, failed=attempt / FAILED)
-            built, verdict = attempt / BUILT, "BUILT AND IN CONTRACT: every gate passed."
-            (attempt / BUILT).with_suffix(".rig.json").unlink(missing_ok=True)   # the same record is report.json
+            report = rig.build(self.source, script, self.spec, pending, failed=attempt / FAILED)
+            built, verdict = pending, "BUILT AND IN CONTRACT: every gate passed."
+            pending.with_suffix(".rig.json").unlink(missing_ok=True)   # the same record is report.json
         except rig.ContractError as e:
             report, built = e.report, attempt / FAILED
             verdict = ("OUT OF CONTRACT (this is not counted as a build; fix it and build again):\n"
@@ -284,7 +285,11 @@ class Tools:
             readings = rig_read.text(built, self.spec, report)
         except Exception as e:  # a reading must not take the build down with it
             readings = f"(the readings failed: {type(e).__name__}: {e})"
-        (attempt / REPORT).write_text(json.dumps({**report, "readings": readings}, indent=1) + "\n", encoding="utf-8")
+        saved = json.dumps({**report, "readings": readings}, indent=1) + "\n"
+        agent.run_checkpoint.write_bytes(attempt / REPORT, saved.encode("utf-8"))
+        if entry["ok"]:
+            agent.run_checkpoint.filesystem_path(pending).replace(agent.run_checkpoint.filesystem_path(attempt / BUILT))
+            built = attempt / BUILT
         pictures = self.pictures(attempt, built, report)
         note = ""
         if entry["ok"]:
@@ -441,7 +446,8 @@ def review(chat_fn, root: Path, attempt: Path, spec: dict, lo, hi, drawn: dict |
 
 def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, model: str = "", url: str = "",
         out: Path | None = None, reviewer: bool = False, context_tokens: int = CONTEXT_TOKENS, reply_reserve: int = 8192,
-        log: Callable[[str], None] = lambda s: None, keep_images: int | None = KEEP_IMAGE_TURNS) -> dict:
+        log: Callable[[str], None] = lambda s: None, keep_images: int | None = KEEP_IMAGE_TURNS,
+        resume: bool = False) -> dict:
     """Drive the model until done(), the turn cap or a chat failure. Writes report.json (and transcript.jsonl) to
     `out` after returned replies, tool results and every turn (not crash-proof).
     The delivered rig is copied to `<root>/animated.glb` beside its `rig.py`."""
@@ -459,10 +465,45 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
            "attempts": [], "latest": None, "final": None, "done": False, "summary": "",
            "error": "", "harness": harness.version(), "prompt_tokens": 0, "completion_tokens": 0,
            "completion_evidence": [], "context_compactions": 0, "wall_s": 0.0}
+    saved = agent.run_checkpoint.Checkpoint(out, "rig", root, resume=resume, restart=True, settings={
+        "builds": builds, "max_turns": max_turns, "reviewer": reviewer,
+        "inputs": agent.run_checkpoint.input_hashes(root / name for name in (CONTRACT, BRIEF, SOURCE)),
+    })
+    known = (agent.run_checkpoint.completed_attempts(root, REPORT,
+             lambda attempt, record: record.get("issues") == [] and (attempt / BUILT).is_file())
+             if out is not None else set())
     tools = Tools(root, spec, rep, builds=builds, log=log)
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": opening(root, spec, builds)}]
     transcript = list(messages)
     start = time.monotonic()
+    silent, last_prompt, pending_review = 0, 0, None
+    pending_review_reply = None
+    if saved.state:
+        state = saved.state
+        switched = (state["report"]["model"], state["report"]["url"]) != (model, url)
+        rep.update(state["report"], model=model, url=url, error="")
+        messages = agent.run_checkpoint.restore_messages(state["messages"], switched=switched,
+                                                         interrupted=saved.interrupted)
+        transcript, silent, last_prompt = state["transcript"], state["silent"], state["last_prompt"]
+        tools.streak = state["streak"]
+        pending_review = state.get("pending_review")
+        pending_review_reply = state.get("pending_review_reply")
+        start -= state["elapsed"]
+        if saved.interrupted:
+            recovered = sorted(known - set(state["known"]))
+            for name in recovered:
+                rep["attempts"].append({"name": name, "ok": True, "issues": [], "note": "Recovered after interruption"})
+                rep["builds"] += 1
+                rep["latest"] = name
+            if recovered:
+                messages.append({"role": "user", "content": "Recovered passing rigs from disk: " + ", ".join(recovered)})
+
+    def save_step():
+        if out is not None:
+            saved.save(messages=messages, transcript=agent.strip_images(transcript), report=rep, silent=silent,
+                       last_prompt=last_prompt, elapsed=time.monotonic() - start, streak=tools.streak,
+                       pending_review=pending_review, pending_review_reply=pending_review_reply,
+                       known=sorted(known | {a["name"] for a in rep["attempts"] if a["ok"]}))
 
     def save():
         rep["wall_s"] = round(time.monotonic() - start, 1)
@@ -489,9 +530,60 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                     raise llm.LLMError(f"{RETRIES + 1} calls in a row were dropped: {e}") from e
                 time.sleep(RETRY_WAIT_S * (again + 1))
 
-    silent, last_prompt = 0, 0
+    def finish_review():
+        nonlocal pending_review, pending_review_reply
+        if pending_review is None:
+            return
+        if saved.pausing():
+            raise llm.LLMError(agent.run_checkpoint.PAUSED)
+        built = root / "attempts" / pending_review
+        log("  fresh reviewer")
+        saved.begin()
+
+        def review_chat(sent, schemas):
+            nonlocal pending_review_reply
+            if pending_review_reply is not None:
+                return pending_review_reply
+            message, used = ask(sent, schemas)
+            rep["completion_evidence"].append({"role": "reviewer", "turn": rep["turns"],
+                "completion": copy.deepcopy(used.get("mesh_jig_completion")), "message": copy.deepcopy(message)})
+            rep["reviews"] += 1
+            rep["prompt_tokens"] += int(used.get("prompt_tokens") or 0)
+            rep["completion_tokens"] += int(used.get("completion_tokens") or 0)
+            pending_review_reply = (message, used)
+            save_step()
+            save()
+            return pending_review_reply
+
+        try:
+            said, _used = review(review_chat, root, built, spec, tools.lo, tools.hi, tools.drawn)
+        except llm.LLMError:
+            raise
+        except Exception as e:
+            said = ""
+            log(f"  review failed: {type(e).__name__}: {e}")
+        if said:
+            agent.run_checkpoint.write_bytes(built / "review.md", (said + "\n").encode("utf-8"))
+            note = ("\n\nAN INDEPENDENT REVIEW of this build, by someone shown only the brief and the film strips "
+                    "(front, side and three-quarter). Weigh it against what you see and the readings above; where "
+                    "it names a fault you can also see or the readings confirm, fix it:\n" + said)
+            tool_result = next(item for item in reversed(messages) if item["role"] == "tool")
+            audit_result = next(item for item in reversed(transcript) if item["role"] == "tool")
+            tool_result["content"] += note
+            if tool_result is not audit_result:
+                audit_result["content"] += note
+        pending_review = None
+        pending_review_reply = None
+        save_step()
+        save()
+
+    save_step()
     try:
+        finish_review()
         while rep["turns"] < max_turns and not rep["done"]:
+            if saved.pausing():
+                rep["error"] = agent.run_checkpoint.PAUSED
+                break
             rep["turns"] += 1
             tools.closing = max_turns - rep["turns"] < TURNS_LEFT_NOTE
             if keep_images is None:
@@ -505,6 +597,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
             rep["context_compactions"] += bool(compacted)
             before = len(messages)
             log(f"turn {rep['turns']}: waiting on the model (+{time.monotonic() - start:.0f}s)")
+            saved.begin()
             message, usage = ask(messages, TOOLS)
             rep["completion_evidence"].append({"role": "implementor", "turn": rep["turns"],
                 "completion": copy.deepcopy(usage.get("mesh_jig_completion"))})
@@ -526,6 +619,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                     "write long scripts in parts, then build for concrete feedback.")}
                 messages.append(note)
                 transcript.append(note)
+                save_step()
                 save()
                 log("  rig reply reached the output cap; retrying within the turn limit")
                 continue
@@ -539,6 +633,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                 feedback = llm.rejected_tool_turn(message, failure)
                 messages.extend(feedback)
                 transcript.append(feedback[-1])
+                save_step()
                 save()
                 continue
             messages.append(message)
@@ -550,6 +645,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                 if silent >= SILENT_TURNS:
                     rep["summary"], rep["error"] = str(message.get("content") or "")[:4000], "stopped without done()"
                     transcript.extend(messages[before:])
+                    save_step()
                     break
                 left = builds - rep["builds"]
                 messages.append({"role": "user", "content": (
@@ -557,6 +653,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                     "with the tools (copy_attempt or edit_file, then build)." if left > 0 else
                     "Nothing was called. The builds are used: call done(best, summary).")})
                 transcript.extend(messages[before:])
+                save_step()
                 save()
                 continue
             silent = 0
@@ -586,33 +683,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
                 if rep["done"]:
                     break
             if built_ok is not None and reviewer and not rep["done"]:
-                log("  fresh reviewer")
-
-                def review_chat(sent, schemas):
-                    message, used = ask(sent, schemas)
-                    rep["completion_evidence"].append({"role": "reviewer", "turn": rep["turns"],
-                        "completion": copy.deepcopy(used.get("mesh_jig_completion")),
-                        "message": copy.deepcopy(message)})
-                    rep["reviews"] += 1
-                    rep["prompt_tokens"] += int(used.get("prompt_tokens") or 0)
-                    rep["completion_tokens"] += int(used.get("completion_tokens") or 0)
-                    # Preserve the raw reviewer reply before text extraction or file writes.
-                    save()
-                    return message, used
-
-                try:
-                    said, used = review(review_chat, root, built_ok, spec, tools.lo, tools.hi, tools.drawn)
-                except llm.LLMError:
-                    raise
-                except Exception as e:  # a review that could not be drawn is not the build's fault
-                    said = ""
-                    log(f"  review failed: {type(e).__name__}: {e}")
-                if said:
-                    (built_ok / "review.md").write_text(said + "\n", encoding="utf-8")
-                    messages[-1]["content"] += (
-                        "\n\nAN INDEPENDENT REVIEW of this build, by someone shown only the brief and the film strips "
-                        "(front, side and three-quarter). Weigh it against what you see and the readings above; where "
-                        "it names a fault you can also see or the readings confirm, fix it:\n" + said)
+                pending_review = built_ok.name
             left = max_turns - rep["turns"]
             if not rep["done"] and 0 < left <= TURNS_LEFT_NOTE and messages[-1]["role"] == "tool":
                 messages[-1]["content"] += (f"\n[{left} turn{'s' if left != 1 else ''} left. Call done(best, summary) "
@@ -620,7 +691,9 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 8, max_turns: int = 0, m
             if shown and not rep["done"]:
                 messages.append({"role": "user", "content": picture_parts(shown, root)})
             transcript.extend(messages[before:])
+            save_step()
             save()
+            finish_review()
         else:
             if not rep["done"]:
                 rep["error"] = f"hit the turn cap ({max_turns}) without done()"
@@ -653,7 +726,8 @@ def summary(rep: dict) -> str:
 
 def drive(root: Path, backend: llm.Backend, *, builds: int = 8, max_turns: int = 0, max_tokens: int | None = None,
           max_cost: float = 0.0, effort: str | None = None, idle_s: float = 900, reviewer: bool = False,
-          log: Callable[[str], None] = print, cache: str = "auto") -> tuple[dict, Path]:
+          log: Callable[[str], None] = print, cache: str = "auto", out: Path | None = None,
+          resume: bool = False) -> tuple[dict, Path]:
     """`run` over a real endpoint, with the visual workflow's transport and accounting: direct Anthropic 5.5 models
     go through the native Messages transport (explicit effort, a reserved spend cap), anything else through the
     OpenAI-compatible client. -> (report, the run's directory under <root>/agent/)."""
@@ -667,22 +741,23 @@ def drive(root: Path, backend: llm.Backend, *, builds: int = 8, max_turns: int =
     if max_cost and not native:
         raise ValueError("a reserved spend cap needs a direct Anthropic Haiku/Sonnet/Opus 5.5 endpoint")
     # as the visual workflow: thinking and the reply share the cap, and three Haiku rig replies were all thinking
-    max_tokens = max_tokens or (anthropic_sweep.MAX_OUTPUT_TOKENS if native else gauntlet.MAX_TOKENS)
+    max_tokens = max_tokens or llm.DEFAULT_AGENT_MAX_TOKENS
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", backend.model).strip("-") or "model"
-    out = root / agent.RUNS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_{slug}_rig"
-    budget = anthropic_sweep.Budget(out / "budget.json", max_cost, backend.model) if max_cost else None
+    out = out if out is not None else root / agent.RUNS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_{slug}_rig"
+    budget = (anthropic_sweep.Budget(out / "budget.json", max_cost, backend.model, switch_model=resume)
+              if max_cost else None)
     if native:
         chat = anthropic_sweep.chat_for(backend, budget, "rig-agent", max_tokens=max_tokens, effort=effort,
                                         log=log, cache=cached)
     else:
         chat = agent.chat_for(backend, effort=effort, max_tokens=max_tokens, idle_s=idle_s, log=log, cache=cached)
     out.mkdir(parents=True, exist_ok=True)
-    meter = Meter(chat, out, backend.model,
+    meter = Meter(chat, out, backend.model, resume=resume,
                   price_fn=estimate_cost if native else reported_cost if reported else lambda usage, model: None,
                   cost_kind="reported" if reported else "estimated")
     log(f"rig agent: {backend.describe()}, {builds} builds, reviewer {'on' if reviewer else 'off'} -> {out}")
     rep = run(root, meter, builds=builds, max_turns=max_turns, model=backend.model, url=backend.url, out=out,
-              reviewer=reviewer, log=log, keep_images=None if cached else KEEP_IMAGE_TURNS)
+              reviewer=reviewer, log=log, keep_images=None if cached else KEEP_IMAGE_TURNS, resume=resume)
     account = meter.summary()
     rep.update(effort=effort, max_cost=max_cost, cache=cache,
                accounting={k: v for k, v in account.items() if k != "calls"},
@@ -690,6 +765,8 @@ def drive(root: Path, backend: llm.Backend, *, builds: int = 8, max_turns: int =
                cache_read_fraction=account["cache_read_fraction"],
                cost_usd=account["estimated_usd"] if not account["unpriced_calls"] else None,
                cost_kind=("reported" if reported else "estimated") if not account["unpriced_calls"] else "unpriced")
+    if rep["cost_usd"] is None:
+        rep.update(llm.gpu_electricity_report(backend.model, backend.url, account["completion_tokens"]))
     if budget:
         budget.save()
     agent.atomic_write_text(out / "report.json", json.dumps(rep, indent=1) + "\n")

@@ -1,0 +1,266 @@
+{
+  "version": 1,
+  "reference": null,
+  "render": {
+    "size": [
+      768,
+      512
+    ],
+    "samples": 16,
+    "camera": {
+      "eye": [
+        3.5,
+        -7,
+        1.35
+      ],
+      "target": [
+        -1,
+        14,
+        2.1
+      ],
+      "lens_mm": 27
+    },
+    "sun": {
+      "direction": [
+        -0.6,
+        0.3,
+        -1
+      ],
+      "energy": 2.5,
+      "angle_deg": 8
+    },
+    "world_color": [
+      0.58,
+      0.72,
+      0.95
+    ],
+    "world_strength": 0.6
+  },
+  "budget": {
+    "max_triangles": 160000,
+    "max_materials": 12
+  },
+  "roles": {
+    "rock": {
+      "patterns": [
+        "Rock*",
+        "PathRock*"
+      ],
+      "kind": "solid",
+      "walkable": true,
+      "min_nodes": 40,
+      "bounds": [
+        [
+          -16,
+          -15,
+          -3
+        ],
+        [
+          30,
+          55,
+          4
+        ]
+      ],
+      "roughness": [
+        0.15,
+        0.65
+      ]
+    },
+    "cliff": {
+      "patterns": [
+        "Cliff*",
+        "Bank*"
+      ],
+      "kind": "solid",
+      "walkable": false,
+      "min_nodes": 8,
+      "bounds": [
+        [
+          -20,
+          -4,
+          -4
+        ],
+        [
+          -1,
+          55,
+          12
+        ]
+      ],
+      "roughness": [
+        0.6,
+        1
+      ]
+    },
+    "foliage": {
+      "patterns": [
+        "Foliage*",
+        "Trunk*"
+      ],
+      "kind": "decor",
+      "walkable": false,
+      "min_nodes": 20,
+      "bounds": [
+        [
+          -22,
+          -5,
+          0
+        ],
+        [
+          1,
+          60,
+          20
+        ]
+      ],
+      "roughness": [
+        0.6,
+        1
+      ]
+    },
+    "water": {
+      "patterns": [
+        "Sea*"
+      ],
+      "kind": "water",
+      "walkable": false,
+      "min_nodes": 1,
+      "bounds": [
+        [
+          -21,
+          -21,
+          -1
+        ],
+        [
+          81,
+          121,
+          0.2
+        ]
+      ],
+      "roughness": [
+        0.05,
+        0.3
+      ]
+    },
+    "foam": {
+      "patterns": [
+        "Foam*"
+      ],
+      "kind": "decor",
+      "walkable": false,
+      "min_nodes": 10,
+      "bounds": [
+        [
+          -15,
+          -15,
+          -0.1
+        ],
+        [
+          50,
+          65,
+          0.3
+        ]
+      ],
+      "roughness": [
+        0.3,
+        1
+      ]
+    },
+    "distance": {
+      "patterns": [
+        "Distant*",
+        "Sky*"
+      ],
+      "kind": "decor",
+      "walkable": false,
+      "min_nodes": 2,
+      "bounds": [
+        [
+          -150,
+          -30,
+          -5
+        ],
+        [
+          160,
+          200,
+          100
+        ]
+      ],
+      "roughness": [
+        0,
+        1
+      ]
+    }
+  },
+  "probes": [
+    {
+      "name": "route-0",
+      "xy": [
+        -1,
+        -0.5
+      ],
+      "height": [
+        0.1,
+        0.65
+      ],
+      "max_slope_deg": 35,
+      "dry_clearance_m": 0.05
+    },
+    {
+      "name": "route-1",
+      "xy": [
+        -1,
+        0
+      ],
+      "height": [
+        0.1,
+        0.65
+      ],
+      "max_slope_deg": 35,
+      "dry_clearance_m": 0.05
+    },
+    {
+      "name": "route-2",
+      "xy": [
+        -1,
+        0.5
+      ],
+      "height": [
+        0.1,
+        0.65
+      ],
+      "max_slope_deg": 35,
+      "dry_clearance_m": 0.05
+    },
+    {
+      "name": "route-3",
+      "xy": [
+        -1,
+        1
+      ],
+      "height": [
+        0.1,
+        0.65
+      ],
+      "max_slope_deg": 35,
+      "dry_clearance_m": 0.05
+    },
+    {
+      "name": "route-4",
+      "xy": [
+        -1,
+        1.5
+      ],
+      "height": [
+        0.1,
+        0.65
+      ],
+      "max_slope_deg": 35,
+      "dry_clearance_m": 0.05
+    }
+  ],
+  "criteria": {
+    "appearance_min": null,
+    "structure_min": 1,
+    "materials_min": 1,
+    "collision_min": 1
+  }
+}

@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from mesh_jig import agent, brief, project, render
+from mesh_jig import agent, brief, cli, project, render
 
 FRONT = {"name": "front", "cam_pos": [0, 0, -3], "cam_target": [0, 0, 0], "ortho": 1.3}
 SIDE = {"name": "side", "cam_pos": [-3, 0, 0], "cam_target": [0, 0, 0], "ortho": 1.3}
@@ -32,11 +32,51 @@ def make(root: Path, views: dict[str, tuple[int, int]], model: dict, **over) -> 
     return project.load(root)
 
 
+def test_motion_is_in_the_initial_modelling_briefs(tmp_path, capsys):
+    proj = make(tmp_path / "trex", {"hero": (120, 80)}, {"shots": [HERO]},
+                motion_brief={"rig": "rig.json", "geometry": "motion-brief.md"})
+    (proj.root / "brief.md").write_text("A closed-mouth reference sheet.", encoding="utf-8")
+    clips = {"Idle": {"seconds": 3.2, "loop": True}, "Roar": {"seconds": 2.6}, "Bite": {"seconds": 1.5}}
+    (proj.root / "rig.json").write_text(json.dumps({"clips": clips}), encoding="utf-8")
+    (proj.root / "motion-brief.md").write_text("Model a hinged jaw and show the teeth in an open-jaw preview.",
+                                              encoding="utf-8")
+    assert proj.problems() == []
+
+    assert cli.main(["brief", str(proj.root)]) == 0
+    cli_brief = capsys.readouterr().out
+    api_brief = agent.opening(proj)[0]["text"]
+    for text in (cli_brief, api_brief):
+        assert text.index("A closed-mouth reference sheet.") < text.index("MOTION REQUIREMENTS")
+        assert all(f"- {name}: " in text for name in clips)
+        assert "Roar: 2.6 s (one-shot)" in text and "Bite: 1.5 s (one-shot)" in text
+        assert "Idle: 3.2 s (loop)" in text
+        assert "Model a hinged jaw and show the teeth in an open-jaw preview." in text
+
+
+@pytest.mark.parametrize(("settings", "rig_text", "geometry", "expected"), [
+    ({"rig": "missing.json", "geometry": "brief.md"}, "{}", "pose check", "cannot read rig file"),
+    ({"rig": "rig.json", "geometry": "brief.md"}, "{", "pose check", "rig file 'rig.json'"),
+    ({"rig": "rig.json", "geometry": "brief.md"}, '{"clips": []}', "pose check",
+     "rig file 'rig.json': clips must map names"),
+    ({"rig": "rig.json", "geometry": "brief.md"}, '{"clips": {"Bite": {"seconds": 1}}}', "  ",
+     "geometry file 'brief.md' is empty"),
+    ({"rig": "rig.json", "geometry": "../outside.md"}, '{}', "pose check", "geometry must name a file inside"),
+])
+def test_invalid_planned_motion_inputs_are_project_problems(tmp_path, settings, rig_text, geometry, expected):
+    proj = make(tmp_path / "p", {"hero": (120, 80)}, {"shots": [HERO]}, motion_brief=settings)
+    (proj.root / "rig.json").write_text(rig_text, encoding="utf-8")
+    (proj.root / "brief.md").write_text(geometry, encoding="utf-8")
+    problems = proj.problems()
+    assert len(problems) == 1 and problems[0].startswith(f"motion_brief: {expected}")
+    assert "MOTION REQUIREMENTS" not in brief.text(proj)
+
+
 def test_a_craft_is_told_its_three_views_and_its_station_table(tmp_path):
     proj = make(tmp_path / "p", {"hero": (120, 80), "top": (100, 200), "side": (200, 50), "rear": (100, 50)},
                 {"length_m": 0.08, "forward": "-Z"}, palette={"red": "#96372d"})
     assert brief.scored_views(proj) == (["top", "side", "rear"], ["hero"])
     said = brief.reading_facts(proj)
+    assert "MOTION REQUIREMENTS" not in brief.text(proj)
     assert "taken over top, side, rear ONLY. hero is compared for you to look at and does not count." in said
     assert "against the craft table above" in said and "`y+40:+7`" in said
     assert "only gets the overall length, span and height right" in said

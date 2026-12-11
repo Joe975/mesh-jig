@@ -19,6 +19,7 @@ VERSION = 1
 EVENTS = {'set_parameter': {'name', 'value'}, 'trigger': {'name'}, 'play': {'name'}, 'set_aim': {'name', 'point'},
           'set_limb_target': {'name', 'point', 'weight'}, 'set_ground_enabled': {'enabled'},
           'terrain_patch': {'rect', 'offset'}}
+OPTIONAL_EVENTS = {'set_limb_target': {'rotation', 'pole', 'pull_body'}}
 TRACE_FORMAT = 'mesh-jig game trace'
 LAYOUT = ('4x4 world matrices as 16 numbers in column-major order (glTF), so entries 12, 13, 14 are the translation; '
           'glTF axes (Y up, right-handed), metres')
@@ -61,6 +62,23 @@ def _point(v, where):
     if a is None or a.shape != (3,) or not np.isfinite(a).all():
         raise ValueError(f'{where} must be a finite [x, y, z] in glTF axes, or null')
     return a
+
+
+def _quat(v, where):
+    a = np.asarray(v, float) if isinstance(v, list) and all(type(x) in (int, float) for x in v) else None
+    if a is None or a.shape != (4,) or not np.isfinite(a).all() or np.linalg.norm(a) < 1e-9:
+        raise ValueError(f'{where} must be a nonzero finite [x, y, z, w] quaternion, or null')
+    return a
+
+
+def quat_matrix(q):
+    """Unit quaternion [x, y, z, w] (glTF order) as a 3x3 rotation matrix."""
+    x, y, z, w = np.asarray(q, float)/np.linalg.norm(q)
+    return np.array([
+        [1-2*(y*y+z*z), 2*(x*y-z*w), 2*(x*z+y*w)],
+        [2*(x*y+z*w), 1-2*(x*x+z*z), 2*(y*z-x*w)],
+        [2*(x*z-y*w), 2*(y*z+x*w), 1-2*(x*x+y*y)],
+    ])
 
 
 def contract(spec):
@@ -106,7 +124,7 @@ def _contract(spec):
         at = f'events[{k}]'
         if not isinstance(e, dict) or e.get('type') not in EVENTS:
             raise ValueError(f'{at}: type must be one of {sorted(EVENTS)}')
-        _keys(e, {'time', 'type'} | EVENTS[e['type']], where=at)
+        _keys(e, {'time', 'type'} | EVENTS[e['type']], OPTIONAL_EVENTS.get(e['type'], ()), where=at)
         t = terrain.finite(e['time'], at+'.time')
         if not previous <= t <= duration:
             raise ValueError(f'{at}: event times must be in order, from 0 to the duration')
@@ -121,6 +139,15 @@ def _contract(spec):
             _point(e['point'], at+'.point')
         if kind == 'set_limb_target' and not 0 <= terrain.finite(e['weight'], at+'.weight') <= 1:
             raise ValueError(f'{at}.weight must be from 0 to 1')
+        if kind == 'set_limb_target':
+            if e.get('rotation') is not None:
+                _quat(e['rotation'], at+'.rotation')
+            if e.get('pole') is not None:
+                p = _point(e['pole'], at+'.pole')
+                if np.linalg.norm(p) < 1e-9:
+                    raise ValueError(f'{at}.pole must be nonzero')
+            if 'pull_body' in e and not isinstance(e['pull_body'], bool):
+                raise ValueError(f'{at}.pull_body must be true or false')
         if kind == 'set_ground_enabled' and not isinstance(e['enabled'], bool):
             raise ValueError(f'{at}.enabled must be true or false')
         if kind == 'terrain_patch':

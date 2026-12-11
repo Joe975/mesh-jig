@@ -277,6 +277,9 @@ def main():
     elif blend:
         show_vertex_colour(meshes)
     export_glb(out)
+    if opts.get('scene-render'):
+        from scene_render import snapshot
+        snapshot(opts['scene-render'], opts['scene-image'])
     if blend:
         save_blend(blend)
     print(f"{OK_MARK} objects={len(meshes)} out={out}" + (f" atlas={os.path.basename(atlas)}" if atlas else "")

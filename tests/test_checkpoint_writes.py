@@ -61,6 +61,10 @@ def response(text):
     return {"content": text}, {"prompt_tokens": 7, "completion_tokens": 2}
 
 
+def assert_audit_files(out):
+    assert {p.name for p in out.iterdir()} == {agent.run_checkpoint.PRIVATE, "report.json", "transcript.jsonl"}
+
+
 @pytest.mark.parametrize("filename", ["report.json", "transcript.jsonl"])
 def test_partial_write_preserves_published_file(workflow, monkeypatch, filename):
     _, root, _, run = workflow
@@ -71,7 +75,7 @@ def test_partial_write_preserves_published_file(workflow, monkeypatch, filename)
     with pytest.raises(OSError, match="injected partial"):
         run(lambda *_: response("replacement"), 1)
     assert (out / filename).read_bytes() == before
-    assert sorted(p.name for p in out.iterdir()) == ["report.json", "transcript.jsonl"]
+    assert_audit_files(out)
 
 
 @pytest.mark.parametrize("filename", ["report.json", "transcript.jsonl"])
@@ -94,7 +98,7 @@ def test_serialization_failure_preserves_published_file(workflow, monkeypatch, f
     with pytest.raises(TypeError, match="injected unserializable"):
         run(lambda *_: response("replacement"), 1)
     assert (out / filename).read_bytes() == before
-    assert sorted(p.name for p in out.iterdir()) == ["report.json", "transcript.jsonl"]
+    assert_audit_files(out)
 
 
 def test_repeated_unicode_checkpoints_preserve_schema_and_strip_images(workflow):
@@ -109,7 +113,7 @@ def test_repeated_unicode_checkpoints_preserve_schema_and_strip_images(workflow)
         saved = next(m for m in transcript if m["role"] == "assistant")
         assert saved["content"] == [{"type": "text", "text": text}, {"type": "image"}]
         assert reply["content"][1]["type"] == "image_url"
-        assert sorted(p.name for p in out.iterdir()) == ["report.json", "transcript.jsonl"]
+        assert_audit_files(out)
 
 @pytest.mark.parametrize("filename", ["report.json", "transcript.jsonl"])
 def test_replace_failure_preserves_published_file(workflow, monkeypatch, filename):
@@ -139,7 +143,7 @@ def test_replace_failure_preserves_published_file(workflow, monkeypatch, filenam
         run(lambda *_: response("replacement"), 1)
     assert observed
     assert (out / filename).read_bytes() == before
-    assert sorted(p.name for p in out.iterdir()) == ["report.json", "transcript.jsonl"]
+    assert_audit_files(out)
 
 
 @pytest.mark.parametrize("existing", [False, True])

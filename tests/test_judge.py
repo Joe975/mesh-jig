@@ -286,6 +286,11 @@ def test_chat_shapes_the_payload_and_reads_the_reply():
     assert sent["payload"]["response_format"] == {"type": "json_object"} and sent["payload"]["max_tokens"] == 4096
     assert llm.extract_json(out["text"]) == {"a": 1} and out["usage"]["cost"] == 0.01
     assert "temperature" not in llm.shape_payload(llm.Backend("o", "u", "gpt-5.5"), [], 0.3, 10)
+    # GPT-6 models refuse max_tokens with HTTP 400 ("use max_completion_tokens"), as GPT-5 did
+    for model in ("gpt-6.2-sol", "gpt-6-astra", "gpt-7"):
+        sent = llm.shape_payload(llm.Backend("o", "u", model), [], 0.3, 10)
+        assert sent.get("max_completion_tokens") == 10 and "max_tokens" not in sent and "temperature" not in sent
+    assert llm.shape_payload(llm.Backend("o", "u", "gpt-4o"), [], 0.3, 10)["max_tokens"] == 10
     with pytest.raises(llm.LLMError, match="malformed"):
         llm.chat(llm.Backend("o", "u", "m"), [], poster=lambda *a: {"error": "nope"})
     with pytest.raises(llm.LLMError, match="no JSON object"):

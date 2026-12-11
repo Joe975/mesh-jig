@@ -269,8 +269,8 @@ class Tools:
         except Exception as e:  # a description must not take the build down with it
             described = f"(the measurements failed: {type(e).__name__}: {e})"
         verdict = sound.text(res)
-        (attempt / REPORT).write_text(json.dumps({**sound.to_json(res), "measured": described}, indent=1) + "\n",
-                                      encoding="utf-8")
+        saved = json.dumps({**sound.to_json(res), "measured": described}, indent=1) + "\n"
+        agent.run_checkpoint.write_bytes(attempt / REPORT, saved.encode("utf-8"))
         entry["ok"] = res.ok
         entry["problems"] = res.problems + [f"{n}: {p}" for n, r in res.sounds.items() for p in r["problems"]]
         self.rep["attempts"].append(entry)
@@ -377,7 +377,7 @@ def example_sheet(path: Path) -> Path | None:
 
 def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, model: str = "", url: str = "",
         out: Path | None = None, system: str = SYSTEM, notes: str = "", context_tokens: int = CONTEXT_TOKENS,
-        reply_reserve: int = REPLY_RESERVE, log: Callable[[str], None] = lambda s: None) -> dict:
+        reply_reserve: int = REPLY_RESERVE, log: Callable[[str], None] = lambda s: None, resume: bool = False) -> dict:
     """Drive the model until done(), the turn cap or a chat failure. Writes report.json (and transcript.jsonl) to
     `out` after returned replies, tool results and every turn (not crash-proof).
     The delivered attempt's script and WAVs are copied to `<root>/delivered/`.
@@ -396,10 +396,41 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
            "harness": harness.version(), "prompt_tokens": 0, "completion_tokens": 0,
            "completion_evidence": [], "context_compactions": 0,
            "wall_s": 0.0}
+    saved = agent.run_checkpoint.Checkpoint(out, "sound", root, resume=resume, restart=True, settings={
+        "builds": builds, "max_turns": max_turns, "system": system, "notes": notes,
+        "inputs": agent.run_checkpoint.input_hashes(root / name for name in (sound.CONTRACT, sound.BRIEF, sound.ANIMATED)),
+    })
+    known = (agent.run_checkpoint.completed_attempts(root, REPORT,
+             lambda attempt, record: record.get("ok") is True and (attempt / "wav").is_dir())
+             if out is not None else set())
     tools = Tools(root, spec, rep, builds=builds, log=log)
     messages = [{"role": "system", "content": system}, {"role": "user", "content": opening(root, spec, builds, notes)}]
     transcript = list(messages)
     start = time.monotonic()
+    silent, last_prompt = 0, 0
+    if saved.state:
+        state = saved.state
+        switched = (state["report"]["model"], state["report"]["url"]) != (model, url)
+        rep.update(state["report"], model=model, url=url, error="")
+        messages = agent.run_checkpoint.restore_messages(state["messages"], switched=switched,
+                                                         interrupted=saved.interrupted)
+        transcript, silent, last_prompt = state["transcript"], state["silent"], state["last_prompt"]
+        tools.settled.update(state["settled"])
+        start -= state["elapsed"]
+        if saved.interrupted:
+            recovered = sorted(known - set(state["known"]))
+            for name in recovered:
+                rep["attempts"].append({"name": name, "ok": True, "problems": [], "note": "Recovered after interruption"})
+                rep["builds"] += 1
+                rep["latest"] = name
+            if recovered:
+                messages.append({"role": "user", "content": "Recovered passing sound builds from disk: " + ", ".join(recovered)})
+
+    def save_step():
+        if out is not None:
+            saved.save(messages=messages, transcript=agent.strip_images(transcript), report=rep, silent=silent,
+                       last_prompt=last_prompt, elapsed=time.monotonic() - start, settled=sorted(tools.settled),
+                       known=sorted(known | {a["name"] for a in rep["attempts"] if a["ok"]}))
 
     def save():
         rep["wall_s"] = round(time.monotonic() - start, 1)
@@ -424,9 +455,12 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
                     raise llm.LLMError(f"{RETRIES + 1} calls in a row were dropped: {e}") from e
                 time.sleep(RETRY_WAIT_S * (again + 1))
 
-    silent, last_prompt = 0, 0
+    save_step()
     try:
         while rep["turns"] < max_turns and not rep["done"]:
+            if saved.pausing():
+                rep["error"] = agent.run_checkpoint.PAUSED
+                break
             rep["turns"] += 1
             tools.closing = max_turns - rep["turns"] < TURNS_LEFT_NOTE
             agent.prune_images(messages, KEEP_IMAGE_TURNS)
@@ -435,6 +469,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
             rep["context_compactions"] += bool(compacted)
             before = len(messages)
             log(f"turn {rep['turns']}: waiting on the model (+{time.monotonic() - start:.0f}s)")
+            saved.begin()
             message, usage = ask(messages, TOOLS)
             rep["completion_evidence"].append({"role": "implementor", "turn": rep["turns"],
                 "completion": copy.deepcopy(usage.get("mesh_jig_completion"))})
@@ -455,6 +490,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
                 feedback = llm.rejected_tool_turn(message, failure)
                 messages.extend(feedback)
                 transcript.append(feedback[-1])
+                save_step()
                 save()
                 continue
             messages.append(message)
@@ -464,6 +500,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
                 if silent >= SILENT_TURNS:
                     rep["summary"], rep["error"] = str(message.get("content") or "")[:4000], "stopped without done()"
                     transcript.extend(messages[before:])
+                    save_step()
                     break
                 left = builds - rep["builds"]
                 messages.append({"role": "user", "content": (
@@ -471,6 +508,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
                     "with the tools (write_file, copy_attempt or edit_file, then build)." if left > 0 else
                     "Nothing was called. The builds are used: call done(best, summary).")})
                 transcript.extend(messages[before:])
+                save_step()
                 save()
                 continue
             silent = 0
@@ -507,6 +545,7 @@ def run(root: Path, chat_fn: Callable, *, builds: int = 6, max_turns: int = 0, m
                               image_part(Path(path))]
                 messages.append({"role": "user", "content": parts})
             transcript.extend(messages[before:])
+            save_step()
             save()
         else:
             if not rep["done"]:
@@ -541,16 +580,18 @@ def summary(rep: dict) -> str:
 
 def drive(root: Path, backend: llm.Backend, *, builds: int = 6, max_turns: int = 0, max_tokens: int | None = None,
           effort: str | None = None, idle_s: float = 900, system: str = SYSTEM, notes: str = "",
-          log: Callable[[str], None] = print) -> tuple[dict, Path]:
+          log: Callable[[str], None] = print, out: Path | None = None,
+          resume: bool = False) -> tuple[dict, Path]:
     """`run` over an OpenAI-compatible endpoint. -> (report, the run's directory under <root>/agent/)."""
     root = Path(root).resolve()
     slug = re.sub(r"[^A-Za-z0-9._-]+", "-", backend.model).strip("-") or "model"
-    out = root / agent.RUNS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_{slug}_sound"
+    out = out if out is not None else root / agent.RUNS_DIR / f"{time.strftime('%Y%m%d-%H%M%S')}_{slug}_sound"
+    max_tokens = max_tokens or llm.DEFAULT_AGENT_MAX_TOKENS
     chat = agent.chat_for(backend, effort=effort, max_tokens=max_tokens, idle_s=idle_s, log=log)
     out.mkdir(parents=True, exist_ok=True)
     log(f"sound agent: {backend.describe()}, {builds} builds -> {out}")
     rep = run(root, chat, builds=builds, max_turns=max_turns, model=backend.model, url=backend.url, out=out,
-              system=system, notes=notes, log=log)
+              system=system, notes=notes, log=log, resume=resume)
     rep["effort"] = effort
     agent.atomic_write_text(out / "report.json", json.dumps(rep, indent=1) + "\n")
     return rep, out

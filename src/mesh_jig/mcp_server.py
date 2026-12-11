@@ -3,7 +3,8 @@ built in the same turn it built it.
 
     mesh-jig-mcp                      # stdio; needs the `mcp` extra: pip install -e ".[mcp]" in the checkout
 
-Tools: brief, evaluate, build, preview, paint, judge, checkpoint. Each is a plain function below (`TOOLS`) that returns text and
+Tools: brief, evaluate, build, preview, paint, judge, checkpoint, and for the material stage surface_maps,
+surface_image (offered only with MESH_JIG_MAP_IMAGES set) and materials. Each is a plain function below (`TOOLS`) that returns text and
 `Picture`s; `serve` registers them and turns the pictures into image content. They run on the machine the server
 runs on, so every path is a local path.
 """
@@ -13,11 +14,12 @@ from __future__ import annotations
 import functools
 import io
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import __version__, brief as brief_mod, build as build_mod, evaluate as evaluate_mod, glb, judge as judge_mod, llm, paint as paint_mod
-from . import cpu, project as project_mod, render, selection, silhouette
+from . import cpu, project as project_mod, render, selection, silhouette, surface_maps as surface_maps_mod
 
 INSTRUCTIONS = (
     "mesh-jig builds, renders and measures a Blender model script against reference views. Call `brief` first: it "
@@ -99,6 +101,11 @@ def evaluate(project: str, script: str, note: str = "", name: str = "", paint_pl
     issues = proj.problems()
     if issues:
         return ["PROJECT PROBLEMS:\n" + "\n".join(f"- {i}" for i in issues)]
+    same = evaluate_mod.duplicate_of(proj, proj.ledger, script)
+    if same:
+        return [f"not evaluated, nothing recorded: {script} is byte for byte the script of {same}, already measured "
+                f"under the same contract and harness, so it would score the same. If you meant to change it, check "
+                f"the edit reached the file."]
     backend = llm.resolve_backend() if judge_against else None
     out = _attempt(script)
     replies, processed = [], False
@@ -217,7 +224,80 @@ def checkpoint(project: str, name: str, visual_attempt: str = "", visual_source:
             Picture(str(directory / "comparison.png"), "selection checkpoint; numeric fit and visual choice are separate")]
 
 
-TOOLS = (brief, evaluate, build, preview, paint, judge, checkpoint, choose_production)
+MAP_IMAGES_ENV = "MESH_JIG_MAP_IMAGES"     # gemini or openai: offer surface_image (a paid image-model call)
+
+
+def _maps_reply(res, out: Path) -> list:
+    reply: list = ["\n".join(res.lines()) or "no maps written"]
+    if res.surfaces:
+        names = ", ".join(f"{out.as_posix()}/{n}-normal.png and -orm.png" for n in res.surfaces)
+        reply[0] += (f"\nUse them in a material_review entry's maps ({names}); set its tile to roughly the span of the "
+                     "texture atlas on the model in millimetres divided by the tile width.")
+    if res.sheet:
+        reply += [Picture(res.sheet, "maps: normal | ORM | lit preview tiled 2 x 2, one surface a row")]
+    return reply
+
+
+def surface_maps(project: str, script: str, out: str = "") -> list:
+    """Make seamless normal and ORM maps from code, for the material stage. The script names its surfaces in
+    SURFACES = {name: tile_mm} and defines surface(name, u, v) over one periodic tile; mcp_server returns each map's
+    path and a sheet of them lit. Contract: """
+    maps = surface_maps_mod
+    target = Path(out) if out else Path(script).resolve().parent / "textures"
+    return _maps_reply(maps.from_script(script, target), target)
+
+
+surface_maps.__doc__ += surface_maps_mod.CONTRACT
+
+
+def surface_image(project: str, name: str, prompt: str, tile_mm: float, metallic: float = 0.0, out: str = "") -> list:
+    """Make one surface's seamless normal and ORM maps with an image model (a paid call): a flat swatch drawn from
+    the reference views and the prompt, then its normal, roughness and AO. tile_mm: how much surface the swatch
+    shows, in millimetres. metallic: 0 for cloth, fur, leather; 1 for bare metal. out: a directory under the
+    attempt (default <attempt>/textures)."""
+    maps = surface_maps_mod
+    provider = os.environ.get(MAP_IMAGES_ENV)
+    if not provider:
+        raise ValueError(f"image maps are off: the person running mesh-jig enables them with {MAP_IMAGES_ENV}")
+    job = project_mod.load(project)
+    target = Path(out) if out else job.attempts_dir / "textures"
+    res = maps.from_image(name, prompt, [Path(p) for p in job.references.values()], target, tile_mm=float(tile_mm),
+                          metallic=float(metallic), generate=maps.generator(provider))
+    return _maps_reply(res, target)
+
+
+def materials(project: str, attempt: str, review_file: str, out: str = "", closeup: str = "") -> list:
+    """Apply a material finish to an attempt's built GLB, check it, and render it in Cycles beside the plain build.
+    review_file: a JSON list of material_review entries (docs/JIG.md, Material review): region, nodes, cue, check,
+    channels (roughness, metallic, normal_map, roughness_map, occlusion_map, emission...), maps (paths relative to
+    the project), and optional normal_strength and tile. out: the finished GLB (default
+    <attempt>/finished/finished.glb). closeup: "x y z r", the close-up's centre and radius in Blender metres (+Z
+    up, front +Y); default the middle of the model. Returns the check and the pictures."""
+    from . import material_look, material_review
+    job = project_mod.load(project)
+    folder = Path(attempt)
+    glb_file = folder / "out" / glb.judged_glb(job.spec)
+    if not glb_file.is_file():
+        return [f"no built GLB at {glb_file}: evaluate the attempt first"]
+    rows = json.loads(Path(review_file).read_text(encoding="utf-8"))
+    finished = Path(out) if out else folder / "finished" / "finished.glb"
+    material_review.apply(glb_file, finished, job.root, rows)
+    issues = material_review.check(finished, rows)
+    text = "\n".join(issues) or "Exported material bindings pass."
+    near = [float(x) for x in closeup.split()] if closeup else None
+    if near is not None and len(near) != 4:
+        raise ValueError('closeup is "x y z r", four numbers')
+    pictures, err = material_look.render(glb_file, finished, finished.parent / "look", closeup=near)
+    reply: list = [f"{text}\nfinished: {finished}" + (f"\nrender: {err}" if err else "")]
+    for key, caption in (("flat_vs_finished", "plain build | finished, hero then close-up"),
+                         ("showcase", "finished: front, hero, side, rear, close-up")):
+        if key in pictures:
+            reply.append(Picture(pictures[key], caption))
+    return reply
+
+
+TOOLS = (brief, evaluate, build, preview, paint, judge, choose_production, checkpoint, surface_maps, surface_image,
+         materials)
 
 
 def guarded(fn):
@@ -264,6 +344,8 @@ def serve():
         return run
 
     for fn in TOOLS:
+        if fn is surface_image and not os.environ.get(MAP_IMAGES_ENV):
+            continue                          # a paid image call, offered only when the person names a provider
         try:
             server.tool(name=fn.__name__, description=fn.__doc__, structured_output=False)(shown(fn))
         except TypeError:                     # an older 1.x: no structured_output argument

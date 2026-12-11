@@ -37,7 +37,7 @@ surfaces and occlusion appropriate to each camera. Use one pixel scale across th
 and a flat white background. Keep every silhouette inside its cell. No labels, lines, shadows, or extra views."""
 
 
-def openai_generator() -> Generator:
+def openai_generator(size: tuple[int, int] = CANVAS) -> Generator:
     """Resolve an image client once. Call only the official OpenAI endpoint with the configured key."""
     try:
         from openai import OpenAI, OpenAIError
@@ -54,7 +54,7 @@ def openai_generator() -> Generator:
 
     def image_call(prompt: str, inputs: tuple[Path, ...]) -> bytes:
         options = {"model": IMAGE_MODEL, "prompt": prompt, "n": 1, "quality": "medium",
-                   "size": f"{CANVAS[0]}x{CANVAS[1]}", "output_format": "png"}
+                   "size": f"{size[0]}x{size[1]}", "output_format": "png"}
         try:
             if inputs:
                 with contextlib.ExitStack() as stack:

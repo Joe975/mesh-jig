@@ -37,10 +37,12 @@ import argparse
 import json
 import shutil
 import sys
+import uuid
 from pathlib import Path
 
 from . import __version__, agent, brief as brief_mod, build, cpu, criteria, evaluate, glb, judge as judge_mod, llm, paint
 from . import palette, project, readiness, references, render, rig, selection, sheet, silhouette, streak, target, viewer
+from . import harness
 
 PREVIEW_DIR = "preview"
 FEEDBACK_FILE = "feedback.txt"
@@ -236,8 +238,7 @@ def cmd_init(a) -> int:
                       "eyes": a.face_eyes or []}
         written = sheet.init(a.dir, name=a.name, length_m=1.0 if a.length is None else a.length, sheet=a.sheet,
                              height_m=a.height, open_ended=a.open_ended, colour=a.colour,
-                             max_triangles=a.max_triangles, target=a.target,
-                             **({"face_capabilities": facial} if facial else {}))
+                             max_triangles=a.max_triangles, target=a.target, face_capabilities=facial)
     except ValueError as error:
         print(str(error), file=sys.stderr)
         return 2
@@ -556,7 +557,7 @@ def cmd_check(a) -> int:
 def cmd_materials(a) -> int:
     from . import material_review
     job = project.load(a.project)
-    rows = job.data.get("material_review")
+    rows = json.loads(a.review.read_text(encoding="utf-8")) if a.review else job.data.get("material_review")
     if a.out:
         material_review.apply(a.glb, a.out, job.root, rows)
     issues = material_review.check(a.out or a.glb, rows)
@@ -567,6 +568,35 @@ def cmd_materials(a) -> int:
         for row in rows:
             print(f"  {row['region']}: {row['check']}")
     return int(bool(issues))
+
+
+def cmd_maps(a) -> int:
+    from . import surface_maps
+    job = project.load(a.project)
+    out = a.out or job.root / "textures"
+    if a.script:
+        res = surface_maps.from_script(a.script, out, size=a.size)
+    else:
+        if not (a.prompt and a.tile_mm):
+            print("--image NAME needs --prompt and --tile-mm", file=sys.stderr)
+            return 2
+        refs = [Path(p) for p in job.references.values()]
+        res = surface_maps.from_image(a.image, a.prompt, refs, out, tile_mm=a.tile_mm, metallic=a.metallic,
+                                      generate=surface_maps.generator(a.provider), size=a.size)
+    for line in res.lines():
+        print(line)
+    return 0 if res.ok else 1
+
+
+def cmd_material_look(a) -> int:
+    from . import material_look
+    pictures, err = material_look.render(a.base, a.finished, a.out, closeup=a.closeup, samples=a.samples)
+    if err:
+        print(err, file=sys.stderr)
+        return 1
+    for name, path in pictures.items():
+        print(f"{name}: {path}")
+    return 0
 
 
 def cmd_ready(a) -> int:
@@ -688,6 +718,14 @@ def cmd_eval(a) -> int:
             print(str(e), file=sys.stderr)
             return 2
     out = _attempt_dir(a)
+    if not a.no_ledger:
+        same = evaluate.duplicate_of(proj, Path(a.ledger).resolve() if a.ledger else proj.ledger, a.script)
+        if same:
+            print(f"not evaluated, nothing recorded: {a.script} is byte for byte the script of {same}, already "
+                  f"measured under the same contract and harness, so it would score the same. If you meant to change "
+                  f"it, check the edit reached the file. To read {same}'s result again: mesh-jig show "
+                  f"{a.project} {same}; to measure anyway without a ledger line: --no-ledger.", file=sys.stderr)
+            return 1
     processed = False
 
     def postprocess(rec):
@@ -791,6 +829,65 @@ def call_cap(timeout: float | None, max_wall: float) -> float:
 
 
 def cmd_agent(a) -> int:
+    a.project = a.project.resolve()
+    if not a.project.is_dir():
+        raise ValueError(f"project directory does not exist: {a.project}")
+    a.resume = False
+    with agent.run_checkpoint.lock(a.project / agent.run_checkpoint.PRIVATE):
+        return dispatch_agent(a)
+
+
+def cmd_resume_agent(a) -> int:
+    out = a.run.resolve()
+    if (out / agent.run_checkpoint.PRIVATE / "native.json").is_file():
+        from . import native_agent
+        if any(getattr(a, key) is not None for key in ("url", "provider", "review_effort", "max_tokens")):
+            raise ValueError("native sessions accept model and effort changes only")
+        return native_agent.continue_run(out, a.model, a.effort)
+    try:
+        config = json.loads((out / agent.run_checkpoint.PRIVATE / "command.json").read_text(encoding="utf-8"))
+        options = config["options"]
+        root = Path(options["project"]).resolve()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise ValueError(f"could not read the Mesh Jig run at {out}: {error}") from error
+    if out.parent != (root / agent.RUNS_DIR).resolve():
+        raise ValueError("resume requires the original run in its project's agent directory")
+    with agent.run_checkpoint.lock(root / agent.run_checkpoint.PRIVATE):
+        if not (out / agent.run_checkpoint.PRIVATE / "state.json").is_file():
+            raise ValueError(f"run has no saved step: {out}")
+        if a.url is not None and a.url != options["url"]:
+            if options["max_cost"]:
+                raise ValueError("cannot change endpoints on a run with an existing spend cap")
+            options["provider"] = None
+        for key in ("model", "url", "provider", "effort", "review_effort", "max_tokens"):
+            if getattr(a, key) is not None:
+                options[key] = getattr(a, key)
+        agent.run_checkpoint.pause_file(out).unlink(missing_ok=True)
+        return dispatch_agent(argparse.Namespace(**{**options, "project": root, "resume": True, "out": out}))
+
+
+def cmd_pause_agent(a) -> int:
+    out = a.run.resolve()
+    if not agent.run_checkpoint.exists(out):
+        raise ValueError("pause needs an API agent run with a saved step")
+    agent.run_checkpoint.write_bytes(agent.run_checkpoint.pause_file(out), b"")
+    print(f"Pause requested for {out}. The agent will finish its current step.")
+    return 0
+
+
+def agent_output(a, backend) -> Path:
+    if a.resume:
+        out = a.out
+    else:
+        base = agent.run_dir(argparse.Namespace(root=a.project), backend.model)
+        out = base.with_name(f"{base.name}_{a.workflow}_{uuid.uuid4().hex[:8]}")
+    options = {key: value for key, value in vars(a).items() if key not in {"fn", "resume", "out"}}
+    options.update(project=str(a.project), model=backend.model, url=backend.url)
+    agent.run_checkpoint.write_json(out / agent.run_checkpoint.PRIVATE / "command.json", {"options": options})
+    return out
+
+
+def dispatch_agent(a) -> int:
     if a.max_previews < 0 or a.context_tokens < 0 or a.reply_reserve <= 0 or (a.context_tokens and a.reply_reserve >= a.context_tokens):
         print("max-previews must be nonnegative; context-tokens must be 0 or exceed the positive reply-reserve", file=sys.stderr)
         return 2
@@ -822,7 +919,7 @@ def cmd_agent(a) -> int:
     except llm.LLMError as e:
         print(str(e), file=sys.stderr)
         return 2
-    out = agent.run_dir(proj, backend.model)
+    out = agent_output(a, backend)
     # a marked cache is lost from the first rewritten message on, so under one the old pictures stay
     keep = a.keep_images if a.keep_images is not None else None if cache else agent.KEEP_IMAGE_TURNS
     print(f"agent: {backend.describe()}, up to {a.attempts} attempts"
@@ -836,7 +933,7 @@ def cmd_agent(a) -> int:
                     margin=a.margin, model=backend.model,
                     url=backend.url, out=out, max_cost=a.max_cost, max_wall=a.max_wall, keep_images=keep,
                     max_previews=a.max_previews, require_evaluation=not a.allow_pending_candidates,
-                    context_tokens=a.context_tokens, reply_reserve=a.reply_reserve, log=print)
+                    context_tokens=a.context_tokens, reply_reserve=a.reply_reserve, log=print, resume=a.resume)
     print(agent.summary(rep))
     print(f"-> {out / 'report.json'}; ledger {proj.ledger}")
     where = f'"{a.project}"' if " " in str(a.project) else a.project
@@ -855,9 +952,10 @@ def cmd_rig_agent(a) -> int:
         if backend.url == gauntlet.URL:
             backend = gauntlet.backend(backend.model)
         backend.timeout_s = call_cap(a.timeout, a.max_wall)
+        out = agent_output(a, backend)
         rep, out = rig_agent.drive(a.project, backend, builds=a.attempts, max_turns=a.max_turns,
                                    max_tokens=a.max_tokens, max_cost=a.max_cost, effort=a.effort, idle_s=a.idle,
-                                   reviewer=a.reviewer, log=print, cache=a.cache)
+                                   reviewer=a.reviewer, log=print, cache=a.cache, out=out, resume=a.resume)
     except llm.LLMError as error:
         print(str(error), file=sys.stderr)
         return 2
@@ -895,8 +993,10 @@ def cmd_sound_agent(a) -> int:
     try:
         backend = llm.resolve_backend(prefix=llm.AGENT_PREFIX, url=a.url, model=a.model, provider=a.provider)
         backend.timeout_s = call_cap(a.timeout, a.max_wall)
+        out = agent_output(a, backend)
         rep, out = sound_agent.drive(a.project, backend, builds=a.attempts, max_turns=a.max_turns,
-                                     max_tokens=a.max_tokens, effort=a.effort, idle_s=a.idle, log=print)
+                                     max_tokens=a.max_tokens, effort=a.effort, idle_s=a.idle, log=print,
+                                     out=out, resume=a.resume)
     except llm.LLMError as error:
         print(str(error), file=sys.stderr)
         return 2
@@ -920,10 +1020,13 @@ def cmd_visual_agent(a) -> int:
         if backend.url == gauntlet.URL:
             backend = gauntlet.backend(backend.model)
         backend.timeout_s = call_cap(a.timeout, a.max_wall)
+        out = agent_output(a, backend)
         rep, out = visual_agent.run(proj, backend, attempts=a.attempts, checks=a.checks,
                                     max_turns=a.max_turns, max_tokens=a.max_tokens, max_cost=a.max_cost,
                                     max_wall=a.max_wall, effort=a.effort, idle_s=a.idle, log=print,
-                                    review_effort=a.review_effort, keep_better=a.keep_better, cache=a.cache)
+                                    review_effort=a.review_effort, keep_better=a.keep_better, cache=a.cache, out=out, resume=a.resume,
+                                    materials=a.materials, map_provider=a.map_provider,
+                                    material_rounds=a.material_rounds)
     except llm.LLMError as error:
         print(str(error), file=sys.stderr)
         return 2
@@ -974,8 +1077,17 @@ def cmd_doctor(a) -> int:
     import numpy
     import PIL
     print(f"mesh-jig {__version__}, Python {sys.version.split()[0]}, numpy {numpy.__version__}, Pillow {PIL.__version__}")
+    print(harness.describe())
     blender = build.find_blender()
     print(f"Blender: {blender or 'NOT FOUND (put `blender` on PATH or set ' + build.BLENDER_ENV + ')'}")
+    from . import game_godot
+    godot = game_godot.find_godot()
+    if godot and game_godot.godot_in(godot):
+        print(f"Godot (game-run --runtime godot only): {game_godot.godot_in(godot)}")
+    else:
+        print(f"Godot (game-run --runtime godot only): not found"
+              f"{f' at {godot}' if godot else ''} (set {game_godot.GODOT_ENV} to the Godot executable or its folder, "
+              "or put `godot` on PATH)")
     try:
         print(f"CPU: {cpu.describe(cpu.decide())}")
     except ValueError as e:
@@ -1025,6 +1137,35 @@ def _target_arg(s) -> None:
                    "and the limits the mesh is read against")
 
 
+def cmd_terrain(a) -> int:
+    from . import terrain, terrain_look
+    spec = json.loads(a.contract.read_text(encoding='utf-8'))
+    if a.cmd == 'terrain-info':
+        print(terrain.info(a.source, spec))
+        return 0
+    if a.cmd == 'terrain-preview':
+        print(terrain_look.preview(a.rig, spec, a.out, phases=a.phases, times=a.times, aim=a.aim, span=a.span))
+        return 0
+    if a.cmd == 'terrain-build':
+        report = terrain.build(a.source, a.script, spec, a.out, failed=a.failed)
+    else:
+        report = terrain.check(a.source, a.rig, spec)
+    if a.report:
+        a.report.parent.mkdir(parents=True, exist_ok=True)
+        a.report.write_text(json.dumps(report, indent=2, allow_nan=False), encoding='utf-8')
+    print('TERRAIN CONTRACT: '+('held' if not report['issues'] else 'FAILED'))
+    for name, gate in report.get('gates', {}).items():
+        print(f"  {name}: {gate['value']:.6g} ({gate['direction']} {gate['limit']:.6g}) "
+              + ('PASS' if gate['passed'] else 'FAIL'))
+    for issue in report['issues']:
+        print('  '+issue)
+    if report.get('score') is not None:
+        print(f"Terrain score: {report['score']:.4f} (contract diagnostics, not naturalness)")
+    else:
+        print('No eligible score: repair the failed contract and inspect the preview.')
+    return 1 if report['issues'] else 0
+
+
 def parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(prog="mesh-jig", description=__doc__.split("\n\n")[0],
                                  epilog=__doc__.split("\n\n", 1)[1], formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -1033,12 +1174,37 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument('--metrics-stage', help='stage identifier; defaults to workflow or command family')
     ap.add_argument('--metrics-run', default='run', help='stable run identifier across stages')
     subs = ap.add_subparsers(dest="cmd", required=True)
-    from . import game
-    game.add_commands(subs)
-    from . import game_agent
-    game_agent.add_commands(subs)
     from . import face
     face.add_commands(subs)
+    from . import scene, scene_walk
+    scene.add_commands(subs)
+    scene_walk.add_commands(subs)
+    from . import runtime_ik
+    runtime_ik.add_commands(subs)
+    from . import game
+    game.add_commands(subs)
+    for command in ('terrain-info', 'terrain-build', 'terrain-check', 'terrain-preview'):
+        s = subs.add_parser(command, help='rough-terrain walking: frozen mesh, route, contacts and exported poses')
+        s.add_argument('--contract', type=Path, required=True)
+        if command != 'terrain-preview':
+            s.add_argument('--source', type=Path, required=True)
+        if command == 'terrain-build':
+            s.add_argument('--script', type=Path, required=True)
+            s.add_argument('--out', type=Path, required=True)
+            s.add_argument('--failed', type=Path, help='keep a rejected animation here for inspection')
+        if command in ('terrain-check', 'terrain-preview'):
+            s.add_argument('--rig', type=Path, required=True)
+        if command in ('terrain-build', 'terrain-check'):
+            s.add_argument('--report', type=Path, help='write all metrics and per-frame evidence as JSON')
+        if command == 'terrain-preview':
+            s.add_argument('--out', type=Path, required=True)
+            s.add_argument('--phases', type=int, default=9)
+            s.add_argument('--times', type=float, nargs='+', help='explicit inspection times in seconds')
+            s.add_argument('--aim', type=float, nargs=3, help='close-up centre in Blender metres: X Y Z')
+            s.add_argument('--span', type=float, help='close-up span in metres (with --aim; default 0.6)')
+        s.set_defaults(fn=cmd_terrain)
+    from . import game_agent
+    game_agent.add_commands(subs)
     from . import character
     character.add_commands(subs)
     from . import face_capability
@@ -1258,11 +1424,34 @@ def parser() -> argparse.ArgumentParser:
     _target_arg(s)
     s.set_defaults(fn=cmd_check)
 
-    s = subs.add_parser("materials", help="apply or check the final surface decisions")
+    s = subs.add_parser("materials", help="check a finished GLB against its reference-led material decisions")
     s.add_argument("project", type=Path)
     s.add_argument("glb", type=Path)
-    s.add_argument("--out", type=Path, help="apply the finish to a separate GLB")
+    s.add_argument("--out", type=Path, help="apply the decisions to a separate GLB and check the result")
+    s.add_argument("--review", type=Path, help="a JSON file with the material_review list, in place of jig.json's")
     s.set_defaults(fn=cmd_materials)
+
+    s = subs.add_parser("maps", help="seamless normal and ORM maps for the material stage, from code or an image model")
+    s.add_argument("project", type=Path)
+    source = s.add_mutually_exclusive_group(required=True)
+    source.add_argument("--script", type=Path, help="a surface-map script: SURFACES and surface(name, u, v)")
+    source.add_argument("--image", metavar="NAME", help="one surface through an image model (needs an image API key)")
+    s.add_argument("--prompt", help="--image: the material, in words")
+    s.add_argument("--tile-mm", type=float, help="--image: the width of surface one tile shows, in millimetres")
+    s.add_argument("--metallic", type=float, default=0.0, help="--image: the metallic value of the ORM map")
+    s.add_argument("--provider", choices=("gemini", "openai"), default="gemini")
+    s.add_argument("--size", type=int, default=512)
+    s.add_argument("--out", type=Path, help="where the maps go (default PROJECT/textures)")
+    s.set_defaults(fn=cmd_maps)
+
+    s = subs.add_parser("material-look", help="render a base GLB and its finished copy in Cycles, for the finish")
+    s.add_argument("base", type=Path)
+    s.add_argument("finished", type=Path)
+    s.add_argument("--out", type=Path, required=True)
+    s.add_argument("--closeup", type=float, nargs=4, metavar=("X", "Y", "Z", "R"),
+                   help="close-up centre and radius in Blender metres (+Z up, front +Y)")
+    s.add_argument("--samples", type=int, default=32)
+    s.set_defaults(fn=cmd_material_look)
 
     s = subs.add_parser("ready", help="what a built attempt costs an engine and what a rig or a texture would find in it")
     s.add_argument("project", type=Path)
@@ -1341,11 +1530,18 @@ def parser() -> argparse.ArgumentParser:
                    help="visual workflow: from round 2, a fresh reviewer call compares each build with the one it "
                         "would replace; a build judged further from the reference is dropped and the next round "
                         "starts again from the one it lost to")
+    s.add_argument("--materials", choices=("code", "image"),
+                   help="visual workflow: after modelling, a material stage gives the kept (or latest) build PBR maps "
+                        "and renders it in Cycles. code: the builder writes the maps as a numpy script; image: an "
+                        "image model may also draw them (a paid call; needs --map-provider and its key)")
+    s.add_argument("--map-provider", choices=("gemini", "openai"),
+                   help="--materials image: Nano Banana (GEMINI_API_KEY) or gpt-image (OPENAI_API_KEY)")
+    s.add_argument("--material-rounds", type=int, default=3, help="--materials: finishes the builder may render")
     s.add_argument("--review-effort", choices=llm.EFFORTS,
                    help="visual workflow: the reviewer's own reasoning effort (default: the same as --effort)")
     s.add_argument("--effort", choices=llm.EFFORTS, help="reasoning effort (default: the endpoint's own)")
     s.add_argument("--max-tokens", type=int,
-                   help="output cap including reasoning (visual default: 65536; numeric: provider default)")
+                   help="output cap including reasoning (default: 120000 across agent workflows; numeric respects advertised capacity)")
     s.add_argument("--max-wall", type=float, default=0.0,
                    help="time budget in seconds (default: none); visual checks between model calls, so an "
                         "in-flight call/build may finish after it; numeric also bounds model calls")
@@ -1360,6 +1556,29 @@ def parser() -> argparse.ArgumentParser:
                         "prices and quantization differ")
     s.add_argument("--judge", action="store_true", help="numeric only: also offer the pairwise judge (more model calls)")
     s.set_defaults(fn=cmd_agent)
+
+    s = subs.add_parser("resume", help="continue an agent run from its last saved step")
+    s.add_argument("run", type=Path, help="run directory printed by mesh-jig agent")
+    s.add_argument("--model", help="continue with this model")
+    s.add_argument("--url", help="continue on this endpoint")
+    s.add_argument("--provider", help="OpenRouter provider for future calls")
+    s.add_argument("--effort", help="reasoning effort for future builder calls")
+    s.add_argument("--review-effort", help="reasoning effort for future visual reviewer calls")
+    s.add_argument("--max-tokens", type=int, help="output token cap for future calls")
+    s.set_defaults(fn=cmd_resume_agent)
+
+    s = subs.add_parser("pause", help="pause an API agent at the next saved step")
+    s.add_argument("run", type=Path, help="run directory printed by mesh-jig agent")
+    s.set_defaults(fn=cmd_pause_agent)
+
+    from . import native_agent
+    s = subs.add_parser("native-agent", help="start a resumable coding-agent task")
+    s.add_argument("project", type=Path)
+    s.add_argument("--task", required=True, type=Path, help="Markdown file containing the task and constraints")
+    s.add_argument("--driver", required=True, choices=native_agent.DRIVERS)
+    s.add_argument("--model", required=True)
+    s.add_argument("--effort")
+    s.set_defaults(fn=lambda a: native_agent.start(a.project, a.task, a.driver, a.model, a.effort))
 
     s = subs.add_parser("view", help="a local web page of every result, grouped by reference")
     s.add_argument("paths", nargs="*", type=Path, help="directories to search for projects (default: here)")

@@ -29,10 +29,12 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 from typing import Callable, Iterable, Iterator
+from urllib.parse import urlsplit
 
 from . import metrics
 
 DEFAULT_URL = "https://openrouter.ai/api/v1"
+DEFAULT_AGENT_MAX_TOKENS = 120_000  # reasoning and visible output share one reply budget
 DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash"
 JUDGE_PREFIX = "MESH_JIG_JUDGE"
 AGENT_PREFIX = "MESH_JIG_AGENT"
@@ -43,9 +45,30 @@ EFFORTS = ("none", "low", "medium", "high", "max")
 ENV_FILE_VAR = "MESH_JIG_ENV_FILE"
 DEFAULT_ENV_FILE = ".env"          # relative: the directory mesh-jig is run from
 # OpenAI's reasoning families reject `temperature` and want `max_completion_tokens`
-REASONING_MODEL_RE = re.compile(r"^(gpt-5|o[1-9])")
+REASONING_MODEL_RE = re.compile(r"^(gpt-([5-9]|[1-9][0-9])|o[1-9])")
 IMAGE_MAX_DIM = 1536
 IMAGE_QUALITY = 88
+QWEN4_GPU_ELECTRICITY_USD_PER_MILLION = 0.035
+QWEN4_LOCAL_MODELS = frozenset(("qwen4-35b-a3b", "qwen4-35b-a3b-iq4", "qwen4-35b-a3b-local"))
+
+
+def qwen4_gpu_electricity_usd(completion_tokens: int) -> float:
+    """RTX 4090 electricity estimate at the blended solar and grid rate."""
+    return completion_tokens * QWEN4_GPU_ELECTRICITY_USD_PER_MILLION / 1_000_000
+
+
+def gpu_electricity_report(model: str, url: str, completion_tokens: int) -> dict:
+    """Report observed local Qwen4 generation separately from provider billing."""
+    if (model.lower() not in QWEN4_LOCAL_MODELS
+            or urlsplit(url).hostname not in ("localhost", "127.0.0.1", "::1")
+            or type(completion_tokens) is not int or completion_tokens <= 0):
+        return {}
+    return {
+        "cost_usd": round(qwen4_gpu_electricity_usd(completion_tokens), 6),
+        "cost_kind": "estimated",
+        "cost_basis": "gpu_electricity",
+        "cost_usd_per_million_completion_tokens": QWEN4_GPU_ELECTRICITY_USD_PER_MILLION,
+    }
 
 
 class LLMError(RuntimeError):
@@ -137,25 +160,27 @@ def reasoning_extra(backend: Backend) -> dict:
 
 def agent_output_limit(backend: Backend, requested: int | None = None, *, opener=urllib.request.urlopen,
                        log: Callable[[str], None] = lambda s: None) -> int | None:
-    """Use OpenRouter's advertised output capacity instead of its smaller implicit reply default.
+    """Default to 120,000 reply tokens, bounded by a known OpenRouter model capacity.
 
-    Explicit caps win. Other endpoints, unknown models and unavailable metadata keep their own defaults.
+    Explicit caps win. Other endpoints and unavailable metadata use the shared agent default.
     Look up once before the run, never per turn; reasoning and visible output share this budget.
     """
-    if requested is not None or backend.name != "openrouter":
+    if requested is not None:
         return requested
+    if backend.name != "openrouter":
+        return DEFAULT_AGENT_MAX_TOKENS
     try:
         with opener(backend.url + "/models", timeout=10) as response:
             models = json.loads(response.read())["data"]
         model = next((m for m in models if m.get("id") == backend.model), {})
         limit = (model.get("top_provider") or {}).get("max_completion_tokens")
         if isinstance(limit, int) and not isinstance(limit, bool) and limit > 0:
-            return limit
+            return min(DEFAULT_AGENT_MAX_TOKENS, limit)
     except (OSError, ValueError, KeyError, TypeError) as error:
-        log(f"could not read the model's output capacity ({error}); using the endpoint default")
-        return None
-    log("model output capacity not advertised; using the endpoint default")
-    return None
+        log(f"could not read the model's output capacity ({error}); using the {DEFAULT_AGENT_MAX_TOKENS}-token default")
+        return DEFAULT_AGENT_MAX_TOKENS
+    log(f"model output capacity not advertised; using the {DEFAULT_AGENT_MAX_TOKENS}-token default")
+    return DEFAULT_AGENT_MAX_TOKENS
 
 
 def effort_extra(backend: Backend, effort: str | None) -> dict:
@@ -203,19 +228,70 @@ def _marked(message: dict) -> dict:
     return message
 
 
-def cache_marks(messages: list[dict]) -> list[dict]:
+PREFIX = "mesh_jig_cache_prefix"     # on a content part: the end of what other conversations send unchanged
+
+
+def shared_prefix(part: dict) -> dict:
+    """The part, marked as the last one other conversations share: everything up to it (tools, system prompt and the
+    parts before it) is the same in each, so a cache breakpoint there lets one conversation read what another wrote.
+    The visual loop marks the end of the reference views: each round is a new conversation, and its opening goes on
+    to the round's own review and script. Never sent: `unmark` takes it off every request."""
+    return dict(part, **{PREFIX: True})
+
+
+def unmark(messages: list[dict]) -> list[dict]:
+    """The messages without shared-prefix marks, as a copy where one was found."""
+    def clean(message):
+        content = message.get("content")
+        if not isinstance(content, list) or not any(PREFIX in c for c in content):
+            return message
+        return dict(message, content=[{k: v for k, v in c.items() if k != PREFIX} for c in content])
+    return [clean(m) for m in messages]
+
+
+def _prefix_marked(message: dict) -> dict | None:
+    """A copy of the message with a cache breakpoint at its shared-prefix mark, None when it has none. The breakpoint
+    goes on the last text part at or before the mark: a `cache_control` on a text part is what OpenRouter documents
+    for Anthropic's models, so a marked picture's caption carries it and the picture itself falls after it."""
+    content = message.get("content")
+    if not isinstance(content, list):
+        return None
+    marked = [i for i, c in enumerate(content) if c.get(PREFIX)]
+    if not marked:
+        return None
+    parts = [dict(c) for c in content]
+    for i in range(marked[0], -1, -1):
+        if parts[i].get("type") == "text":
+            parts[i]["cache_control"] = dict(CACHE_MARK)
+            return dict(message, content=parts)
+    return None
+
+
+def cache_marks(messages: list[dict], ongoing: bool = True) -> list[dict]:
     """The conversation with cache breakpoints for an endpoint that caches only what is marked, as a copy.
 
-    Three marks, of the four Anthropic allows: the end of the opening message (the system prompt, the brief and the
-    reference views: read from the cache by every call), the end of the previous request, and the end of this one.
-    The previous request's mark sits exactly where that request wrote the cache, so this request reads everything up
-    to there and writes only the turn since; a single moving mark relies on the cache's 20-block look-back, and one
-    turn here (an evaluation's pictures, each a caption and an image) can be longer than that. The marks hold only
-    while the conversation's earlier messages are left alone: rewriting one (pruning its pictures) moves every later
-    byte out of the cache."""
-    ends = [i for i in range(len(messages) - 1) if messages[i + 1].get("role") == "assistant"] + [len(messages) - 1]
-    marks = {ends[0], *ends[-2:]}
-    return [_marked(m) if i in marks else m for i, m in enumerate(messages)]
+    Up to four marks, as Anthropic allows: a shared-prefix mark (`shared_prefix`) when a message has one, the end of
+    the opening message (the system prompt, the brief and the reference views: read from the cache by every call),
+    the end of the previous request, and the end of this one. The previous request's mark sits exactly where that
+    request wrote the cache, so this request reads everything up to there and writes only the turn since; a single
+    moving mark relies on the cache's 20-block look-back, and one turn here (an evaluation's pictures, each a caption
+    and an image) can be longer than that. The marks hold only while the conversation's earlier messages are left
+    alone: rewriting one (pruning its pictures) moves every later byte out of the cache.
+
+    `ongoing=False` is a request with no next turn (one offered no tools: a reviewer, a comparer): only its shared
+    prefix is marked, since a mark at its end writes the whole request to the cache at 1.25x the input price and no
+    later request reads it."""
+    out = list(messages)
+    for i, m in enumerate(messages):
+        prefixed = _prefix_marked(m)
+        if prefixed is not None:
+            out[i] = prefixed
+            break
+    if ongoing:
+        ends = [i for i in range(len(messages) - 1) if messages[i + 1].get("role") == "assistant"] + [len(messages) - 1]
+        for i in {ends[0], *ends[-2:]}:
+            out[i] = _marked(out[i])
+    return unmark(out)
 
 
 def image_to_data_url(path: str, max_dim: int = IMAGE_MAX_DIM, quality: int = IMAGE_QUALITY) -> str:
@@ -305,7 +381,7 @@ def rejected_tool_turn(message, failure):
 def shape_payload(backend: Backend, messages: list[dict], temperature: float | None, max_tokens: int | None) -> dict:
     """The base chat payload, adapted to what the endpoint accepts (see REASONING_MODEL_RE). A None temperature or
     max_tokens is left out, so the endpoint's own default applies."""
-    payload: dict = {"model": backend.model, "messages": messages}
+    payload: dict = {"model": backend.model, "messages": unmark(messages)}
     reasoning = REASONING_MODEL_RE.match(backend.model)
     if max_tokens is not None:
         payload["max_completion_tokens" if reasoning else "max_tokens"] = max_tokens
@@ -616,3 +692,95 @@ def extract_json(text: str) -> dict:
     if start < 0 or end <= start:
         raise LLMError(f"no JSON object in response: {text[:300]!r}")
     return json.loads(t[start:end + 1])
+
+
+# -- OpenAI's Responses API -------------------------------------------------------------------------------------------
+# OpenAI's own reasoning models refuse function tools with a reasoning effort on /chat/completions ("use
+# /v1/responses"; gpt-6.2-sol, 11 December 2026). The loops speak chat messages, so these convert at the edge: the
+# conversation goes in as Responses input items, the reply comes back as a chat message. The reply's own output items
+# (encrypted reasoning, function calls) ride in the message's `reasoning_details`, which every loop keeps, and are
+# sent back verbatim on the next turn, as the API asks with store=false.
+OPENAI_URL = "https://api.openai.com/v1"
+
+
+def uses_responses(backend: Backend) -> bool:
+    return backend.url.rstrip("/") == OPENAI_URL and bool(REASONING_MODEL_RE.match(backend.model))
+
+
+def responses_input(messages: list[dict]) -> list[dict]:
+    items: list[dict] = []
+    for message in unmark(messages):
+        role, content = message.get("role"), message.get("content")
+        if role == "tool":
+            items.append({"type": "function_call_output", "call_id": message["tool_call_id"],
+                          "output": content if isinstance(content, str) else json.dumps(content)})
+            continue
+        if role == "assistant":
+            kept = (message.get("reasoning_details") or {}) if isinstance(message.get("reasoning_details"), dict) else {}
+            if kept.get("responses"):
+                items.extend(kept["responses"])
+                continue
+            if content:
+                items.append({"role": "assistant", "content": [{"type": "output_text", "text": str(content)}]})
+            for call in message.get("tool_calls") or []:
+                items.append({"type": "function_call", "call_id": call["id"], "name": call["function"]["name"],
+                              "arguments": call["function"].get("arguments") or "{}"})
+            continue
+        parts = []
+        for part in ([{"type": "text", "text": content}] if isinstance(content, str) else content or []):
+            if part.get("type") == "text":
+                parts.append({"type": "input_text", "text": part["text"]})
+            elif part.get("type") == "image_url":
+                url = part["image_url"]["url"] if isinstance(part["image_url"], dict) else part["image_url"]
+                parts.append({"type": "input_image", "image_url": url})
+        items.append({"role": "developer" if role == "system" else "user", "content": parts})
+    return items
+
+
+def responses_tools(tools: list[dict] | None) -> list[dict]:
+    return [{"type": "function", "name": t["function"]["name"], "description": t["function"].get("description", ""),
+             "parameters": t["function"].get("parameters") or {"type": "object", "properties": {}}}
+            for t in tools or []]
+
+
+def responses_message(raw: dict) -> tuple[dict, dict]:
+    """A Responses reply as (chat message, chat-style usage)."""
+    output = raw.get("output") or []
+    text = "".join(part.get("text", "") for item in output if item.get("type") == "message"
+                   for part in item.get("content") or [] if part.get("type") == "output_text")
+    calls = [{"id": item["call_id"], "type": "function",
+              "function": {"name": item["name"], "arguments": item.get("arguments") or "{}"}}
+             for item in output if item.get("type") == "function_call"]
+    message = {"role": "assistant", "content": text or None, "reasoning_details": {"responses": output}}
+    if calls:
+        message["tool_calls"] = calls
+    used = raw.get("usage") or {}
+    cut = raw.get("status") == "incomplete" and (raw.get("incomplete_details") or {}).get("reason") == "max_output_tokens"
+    usage = {"prompt_tokens": used.get("input_tokens", 0), "completion_tokens": used.get("output_tokens", 0),
+             "total_tokens": used.get("total_tokens", 0),
+             "prompt_tokens_details": {"cached_tokens": (used.get("input_tokens_details") or {}).get("cached_tokens", 0)},
+             "completion_tokens_details": {"reasoning_tokens":
+                                           (used.get("output_tokens_details") or {}).get("reasoning_tokens", 0)},
+             "mesh_jig_completion": {"finish_reason": "length" if cut else ("tool_calls" if calls else "stop"),
+                                     "ambiguous": False}}
+    return message, usage
+
+
+def responses_chat(backend: Backend, messages: list[dict], *, max_tokens: int | None = None,
+                   tools: list[dict] | None = None, effort: str | None = None, budget_s: float | None = None,
+                   poster=None) -> dict:
+    """One call to /v1/responses, in `chat_stream`'s return shape."""
+    payload: dict = {"model": backend.model, "input": responses_input(messages), "store": False,
+                     "include": ["reasoning.encrypted_content"]}
+    if tools:
+        payload["tools"] = responses_tools(tools)
+    if max_tokens:
+        payload["max_output_tokens"] = max_tokens
+    if effort:
+        payload["reasoning"] = {"effort": effort}
+    timeout = backend.timeout_s if budget_s is None else max(1.0, min(backend.timeout_s, budget_s))
+    raw = (poster or _post)(backend.url.rstrip("/") + "/responses", payload, backend.key, timeout)
+    if raw.get("error"):
+        raise LLMError(f"Responses API error: {raw['error']}")
+    message, usage = responses_message(raw)
+    return {"text": message.get("content") or "", "message": message, "usage": usage}

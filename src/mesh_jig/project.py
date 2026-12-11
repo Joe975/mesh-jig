@@ -101,6 +101,17 @@ class Project:
         return p.read_text(encoding="utf-8") if p.is_file() else ""
 
     @property
+    def motion_brief(self) -> tuple[str, str]:
+        """The optional modelling-stage motion brief and its validation error, if any."""
+        if "motion_brief" not in self.data:
+            return "", ""
+        from . import motion_brief
+        try:
+            return motion_brief.text(self.root, self.data["motion_brief"]), ""
+        except ValueError as error:
+            return "", f"motion_brief: {error}"
+
+    @property
     def palette(self) -> dict[str, str]:
         return dict(self.data.get("palette") or {})
 
@@ -168,6 +179,9 @@ class Project:
         model = self.data.get("model")
         if not isinstance(model, dict):
             return [f"{JIG_FILE} needs a `model` block (see mesh_jig.glb for its fields)"]
+        _, motion_error = self.motion_brief
+        if motion_error:
+            out.append(motion_error)
         if "material_review" in self.data and self.data["material_review"] != []:
             from . import material_review
             try:

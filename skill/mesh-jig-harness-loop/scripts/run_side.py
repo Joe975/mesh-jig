@@ -40,7 +40,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-from mesh_jig import harness, project, viewer
+from mesh_jig import harness, native_agent, project, run_checkpoint, viewer
 
 SUMMARY_FILE, COMMIT_FILE, MONITOR_FILE = "summary.json", "harness-commit.txt", "monitor.log"
 BUILDER = "mesh-jig agent <run>"
@@ -58,7 +58,8 @@ def run_name(index: int) -> str:
 
 def schedule(count: int, launch, delivered, *, at_a_time: int = 2, stagger: float = 600.0, reruns: int = 2,
              run_timeout: float = 0.0, ensure_server=lambda: True, on_end=lambda rows: None,
-             now=time.monotonic, sleep=time.sleep, poll_s: float = 5.0) -> dict:
+             now=time.monotonic, sleep=time.sleep, poll_s: float = 5.0, state=None,
+             persist=lambda state: None, can_resume=lambda name: False, paused=lambda name: False) -> dict:
     """Start `count` runs and the re-runs of those that died, and wait for all of them.
 
     `launch(name)` starts a builder and returns its handle (`poll()`, `kill()`, `wait()`, as a Popen has);
@@ -70,22 +71,42 @@ def schedule(count: int, launch, delivered, *, at_a_time: int = 2, stagger: floa
     t0 = now()
     pending = [(run_name(i), None) for i in range(1, count + 1)]
     following, running, rows, failed_starts, stopped = count + 1, {}, [], 0, ""
+    suspended = []
+    if state:
+        pending = state["running"] + state["pending"] + state.get("suspended", [])
+        following, rows, reruns = state["following"], state["rows"], state["reruns"]
+
+    def save():
+        persist({"running": [(name, entry[2]) for name, entry in running.items()], "pending": pending,
+                 "following": following, "rows": rows, "reruns": reruns, "suspended": suspended})
+
+    save()
     while pending or running:
         for name, (handle, started, rerun_of) in list(running.items()):
             code, timed_out = handle.poll(), False
-            if code is None and run_timeout and now() - started >= run_timeout:
+            if code is None and run_timeout and not getattr(handle, "attached", False) and now() - started >= run_timeout:
                 handle.kill()
                 code, timed_out = handle.wait(), True
             if code is None:
                 continue
             del running[name]
             ok = bool(delivered(name))
+            if paused(name):
+                suspended.append((name, rerun_of))
+                save()
+                continue
+            if code and reruns and not stopped and can_resume(name):
+                reruns -= 1
+                pending.append((name, rerun_of))
+                save()
+                continue
             rows.append({"name": name, "started_s": round(started - t0, 1), "wall_s": round(now() - started, 1),
                          "exit": code, "delivered": ok, "rerun_of": rerun_of, "timed_out": timed_out})
             if not ok and reruns and not stopped:
                 reruns -= 1
                 pending.append((run_name(following), name))
                 following += 1
+            save()
             on_end(rows)
         clear = all(now() - started >= stagger for _handle, started, _of in running.values())
         if pending and len(running) < at_a_time and clear:
@@ -93,14 +114,17 @@ def schedule(count: int, launch, delivered, *, at_a_time: int = 2, stagger: floa
                 failed_starts = 0
                 name, rerun_of = pending.pop(0)
                 running[name] = (launch(name), now(), rerun_of)
+                save()
                 continue
             failed_starts += 1
             if failed_starts >= SERVER_STARTS:
                 stopped = f"the server did not start, {failed_starts} times in a row"
+                suspended.extend(pending)
                 pending.clear()
+                save()
         if pending or running:
             sleep(poll_s)
-    return {"runs": rows, "stopped": stopped}
+    return {"runs": rows, "stopped": stopped or ("some builders were paused" if suspended else "")}
 
 
 def prepare(seed: Path, run: Path, builder_args: list[str], cut=None) -> None:
@@ -121,8 +145,32 @@ def cut_views(run: Path) -> None:
 
 def builder(run: Path, builder_args: list[str], out):
     """`mesh-jig agent <run>` with the side's options, its output to `out`."""
-    return subprocess.Popen([sys.executable, "-m", "mesh_jig", "agent", str(run), *builder_args],
+    saved = checkpoint_of(run)
+    args = ["resume", str(saved)] if saved is not None else ["agent", str(run), *builder_args]
+    return subprocess.Popen([sys.executable, "-m", "mesh_jig", *args],
                             stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
+
+
+def checkpoint_of(run: Path) -> Path | None:
+    candidates = [path for path in (run / "agent").glob("*") if run_checkpoint.exists(path)]
+    return candidates[0] if len(candidates) == 1 else None
+
+
+def child_paused(run: Path) -> bool:
+    checkpoint = checkpoint_of(run)
+    return checkpoint is not None and run_checkpoint.pause_file(checkpoint).exists()
+
+
+class ExistingBuilder:
+    attached = True
+
+    def __init__(self, pid: int, run: Path):
+        self.pid, self.run = pid, run
+
+    def poll(self):
+        if native_agent.worker_alive(self.pid):
+            return None
+        return 0 if report_of(self.run).get("done") else 1
 
 
 def delivered(run: Path) -> bool:
@@ -244,9 +292,9 @@ def monitor(path: Path, url: str | None, every: float, stop: threading.Event) ->
 
 def side(runs_dir: Path, seed: Path, count: int, builder_args: list[str], *, at_a_time: int = 2,
          stagger: float = 600.0, reruns: int = 2, run_timeout: float = 0.0, server_url: str | None = None,
-         server_command: Path | None = None, monitor_every: float = 0.0, log=print) -> dict:
+         server_command: Path | None = None, monitor_every: float = 0.0, log=print, resume=False) -> dict:
     """Build one side's runs under `runs_dir` and write its summary; the summary."""
-    if runs_dir.exists() and any(runs_dir.iterdir()):
+    if not resume and runs_dir.exists() and any(runs_dir.iterdir()):
         raise Refused(f"{runs_dir} is not empty: a side needs a fresh directory")
     if not (seed / project.JIG_FILE).is_file():
         raise Refused(f"{seed} is not a project (no {project.JIG_FILE})")
@@ -254,14 +302,33 @@ def side(runs_dir: Path, seed: Path, count: int, builder_args: list[str], *, at_
         raise Refused("--server-command needs --server-url")
     runs_dir.mkdir(parents=True, exist_ok=True)
     logs = []
+    workers = {}
+    state_path = runs_dir / run_checkpoint.PRIVATE / "side.json"
+    settings = {"seed": str(seed.resolve()), "count": count, "builder_args": builder_args}
+    state = None
+    if resume:
+        try:
+            saved = json.loads(state_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise Refused(f"could not read the side checkpoint: {error}") from error
+        if saved["settings"] != settings:
+            raise Refused("resume the side with its original seed, count and builder arguments")
+        workers, state = saved["workers"], saved["schedule"]
 
     def launch(name: str):
         run = runs_dir / name
-        prepare(seed, run, builder_args)
-        out = (runs_dir / f"{name}.log").open("wb")
+        pid = workers.get(name)
+        if pid is not None and native_agent.worker_alive(pid):
+            log(f"Watching the existing builder for {name}")
+            return ExistingBuilder(pid, run)
+        if not (run / COMMIT_FILE).is_file():
+            prepare(seed, run, builder_args)
+        out = (runs_dir / f"{name}.log").open("ab")
         logs.append(out)
         log(f"{time.strftime('%H:%M:%S')} start {name}")
-        return builder(run, builder_args, out)
+        proc = builder(run, builder_args, out)
+        workers[name] = getattr(proc, "pid", None)
+        return proc
 
     def ensure_server() -> bool:
         if not server_url or answers(server_url):
@@ -287,12 +354,16 @@ def side(runs_dir: Path, seed: Path, count: int, builder_args: list[str], *, at_
     try:
         result = schedule(count, launch, lambda name: delivered(runs_dir / name), at_a_time=at_a_time,
                           stagger=stagger, reruns=reruns, run_timeout=run_timeout, ensure_server=ensure_server,
-                          on_end=on_end)
+                          on_end=on_end, state=state,
+                          persist=lambda schedule: run_checkpoint.write_json(
+                              state_path, {"settings": settings, "workers": workers, "schedule": schedule}),
+                          can_resume=lambda name: checkpoint_of(runs_dir / name) is not None,
+                          paused=lambda name: child_paused(runs_dir / name))
     finally:
         stop.set()
         for out in logs:
             out.close()
-    return write_summary(runs_dir, result["runs"], count, result["stopped"], done=True)
+    return write_summary(runs_dir, result["runs"], count, result["stopped"], done=not result["stopped"])
 
 
 def parser() -> argparse.ArgumentParser:
@@ -308,6 +379,7 @@ def parser() -> argparse.ArgumentParser:
     ap.add_argument("--server-url", help="the endpoint's root, asked for /health before each start")
     ap.add_argument("--server-command", type=Path, help="a file holding the command line that starts the server")
     ap.add_argument("--monitor", type=float, default=0.0, help=f"seconds between lines of {MONITOR_FILE} (default: none)")
+    ap.add_argument("--resume", action="store_true", help="continue the saved queue and interrupted child runs")
     return ap
 
 
@@ -320,11 +392,12 @@ def arguments(argv: list[str]) -> tuple[argparse.Namespace, list[str]]:
 def main(argv: list[str] | None = None) -> int:
     a, builder_args = arguments(sys.argv[1:] if argv is None else argv)
     try:
-        summary = side(a.runs, a.seed, a.count, builder_args, at_a_time=a.at_a_time, stagger=a.stagger,
-                       reruns=a.reruns, run_timeout=a.run_timeout, server_url=a.server_url,
-                       server_command=a.server_command, monitor_every=a.monitor,
-                       log=lambda s: print(s, flush=True))
-    except (Refused, project.ProjectError) as e:
+        with run_checkpoint.lock(a.runs.resolve().parent / run_checkpoint.PRIVATE / a.runs.name):
+            summary = side(a.runs, a.seed, a.count, builder_args, at_a_time=a.at_a_time, stagger=a.stagger,
+                           reruns=a.reruns, run_timeout=a.run_timeout, server_url=a.server_url,
+                           server_command=a.server_command, monitor_every=a.monitor, resume=a.resume,
+                           log=lambda s: print(s, flush=True))
+    except (ValueError, project.ProjectError) as e:
         print(str(e), file=sys.stderr)
         return 2
     print(f"{summary['delivered']} of {summary['asked']} runs delivered, {summary['died']} died, "

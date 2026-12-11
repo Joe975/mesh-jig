@@ -32,6 +32,7 @@ import base64
 import copy
 import inspect
 import json
+import os
 import re
 import time
 import types
@@ -40,7 +41,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Callable
 
-from . import agent_state
+from . import agent_state, run_checkpoint
 from .checkpoint import atomic_write_text
 from . import evaluate as evaluate_mod, glb, llm, mcp_server, project as project_mod, silhouette, streak as streak_mod
 
@@ -66,7 +67,7 @@ TEXT_ARGS = {"note", "name", "views", "samples", "visual_attempt", "visual_sourc
 JUDGE_ARGS = {"judge_against", "samples"}            # evaluate's judge parameters: offered only with judge on
 HIDDEN_ARGS = {"evaluate": {"name", "target"}, "build": {"target"}, "preview": {"target"},
                "choose_production": {"target"}}
-TEXT_ARGS.update({"colour", "max_triangles"})
+TEXT_ARGS.update({"colour", "max_triangles", "reason", "prompt", "tile_mm", "metallic", "closeup"})
 BOUND = "project"
 NOT_OFFERED = {"brief"}                              # its text and pictures open the conversation already
 
@@ -150,7 +151,8 @@ def tool_schemas(judge: bool = False, production: bool = False) -> list[dict]:
     """Every tool the model is offered: the MCP tools (judge only when asked for) and the file tools."""
     mcp = [mcp_schema(fn, judge) for fn in mcp_server.TOOLS
            if fn.__name__ not in NOT_OFFERED and (judge or fn.__name__ != "judge")
-           and (production or fn.__name__ != "choose_production")]
+           and (production or fn.__name__ != "choose_production")
+           and (fn.__name__ != "surface_image" or os.environ.get(mcp_server.MAP_IMAGES_ENV))]
     return mcp + FILE_TOOLS
 
 
@@ -370,7 +372,9 @@ class Tools:
             if k not in params or k == BOUND or (not self.judge and k in JUDGE_ARGS) or k in HIDDEN_ARGS.get(name, ()):
                 raise Rejected(f"{name} takes no {k!r} argument here")
             if k in PATH_ARGS and v not in ("", None):
-                v = str(in_attempt(self.root, str(v), file=k in ("script", "paint_plan", "atlas", "plan", "out", "review_file")))
+                folder = k == "out" and name in ("surface_maps", "surface_image")      # their out is a directory
+                v = str(in_attempt(self.root, str(v), file=not folder and k in ("script", "paint_plan", "atlas", "plan",
+                                                                                "out", "review_file")))
             kw[k] = v
         if name == "evaluate":
             if self.rep.evaluations >= self.budget:
@@ -839,7 +843,10 @@ def run_dir(project: project_mod.Project, model: str) -> Path:
 def write_run(out: Path, rep: Report | dict, messages: list[dict]) -> None:
     """Publish each file separately; a failed second write can leave different generations."""
     out.mkdir(parents=True, exist_ok=True)
-    atomic_write_text(out / "report.json", json.dumps(asdict(rep) if isinstance(rep, Report) else rep, indent=1) + "\n")
+    data = asdict(rep) if isinstance(rep, Report) else rep
+    if isinstance(rep, Report) and not rep.cost_usd:
+        data.update(llm.gpu_electricity_report(rep.model, rep.url, rep.completion_tokens))
+    atomic_write_text(out / "report.json", json.dumps(data, indent=1) + "\n")
     atomic_write_text(out / "transcript.jsonl",
                       (json.dumps(m, ensure_ascii=False) + "\n" for m in strip_images(messages)))
 
@@ -865,7 +872,7 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
         patience: int = 0, margin: float = streak_mod.MARGIN, model: str = "", url: str = "", out: Path | None = None, max_cost: float = 0.0, max_wall: float = 0.0,
         keep_images: int | None = KEEP_IMAGE_TURNS, max_previews: int = 2, require_evaluation: bool = True,
         context_tokens: int = 0, reply_reserve: int = 8192, log: Callable[[str], None] = lambda s: None,
-        clock: Callable[[], float] = time.time) -> Report:
+        clock: Callable[[], float] = time.time, resume: bool = False) -> Report:
     """Drive the model until it calls done(), the turn cap, the cost cap, the time budget, or a chat failure. Writes
     report.json and transcript.jsonl to `out` after returned replies and tool results, and at turn end.
     These checkpoints reduce interruption loss; they are not crash-proof or an automatic resume protocol.
@@ -883,6 +890,12 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
     if context_tokens < 0 or reply_reserve < 0 or (context_tokens and reply_reserve >= context_tokens):
         raise ValueError("context_tokens must exceed reply_reserve; 0 disables context budgeting")
     max_turns = max_turns or TURNS_PER_ATTEMPT * attempts
+    saved = run_checkpoint.Checkpoint(out, "numeric", project.root, resume=resume, restart=True, settings={
+        "attempts": attempts, "max_turns": max_turns, "judge": judge, "patience": patience, "margin": margin,
+        "max_cost": max_cost, "max_wall": max_wall, "target": project.chosen_target,
+        "max_previews": max_previews, "require_evaluation": require_evaluation,
+        "inputs": run_checkpoint.modelling_inputs(project) if out is not None else {},
+    })
     rep = Report(project=project.name, model=model, url=url, max_cost_usd=max_cost, max_wall_s=max_wall,
                  patience=patience, margin=margin if patience else 0.0)
     tools = Tools(project, rep, attempts=attempts, judge=judge, patience=patience, margin=margin,
@@ -897,6 +910,39 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
     t0 = clock()
     nudged = False
     dearest = 0.0
+    known = {a["name"] for a in streak_mod.attempts(project.root)[0]} if out is not None else set()
+    if saved.state:
+        state = saved.state
+        previous = state["report"]
+        switched = (previous["model"], previous["url"]) != (model, url)
+        rep = Report(**{**previous, "model": model, "url": url, "error": ""})
+        tools.rep = rep
+        tools.overlaps.update(state["overlaps"])
+        messages = run_checkpoint.restore_messages(state["messages"], switched=switched, interrupted=saved.interrupted)
+        transcript, nudged, dearest = state["transcript"], state["nudged"], state["dearest"]
+        t0 -= state["elapsed"]
+        if saved.interrupted:
+            if max_cost:
+                if saved.receipt is None:
+                    raise ValueError("the interrupted request may have been billed; the numeric spend cap cannot be verified")
+                rep.turns += 1
+                recovered_cost = rep.count(saved.receipt)
+                if recovered_cost <= 0:
+                    raise ValueError("the interrupted request reported no cost; the numeric spend cap cannot be verified")
+                dearest = max(dearest, recovered_cost)
+            recovered = sorted(known - set(state["known"]))
+            for name in recovered:
+                tools.record(project.attempts_dir / name, 0)
+            if recovered:
+                messages.append({"role": "user", "content": tools.checkpoint()})
+
+    def save_step():
+        if out is not None:
+            saved.save(messages=messages, transcript=strip_images(transcript), report=asdict(rep),
+                       overlaps=tools.overlaps, nudged=nudged, dearest=dearest, elapsed=clock() - t0,
+                       known=sorted(known | {a["name"] for a in rep.attempts if a.get("ok")}))
+
+    save_step()
 
     def save():
         rep.wall_s = round(clock() - t0, 1)
@@ -904,7 +950,10 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
             write_run(out, rep, transcript)
 
     try:
-        while rep.turns < max_turns:
+        while rep.turns < max_turns and not rep.done:
+            if saved.pausing():
+                rep.error = run_checkpoint.PAUSED
+                break
             rep.error = over_cost(rep.cost_usd, dearest, max_cost) or over_wall(clock() - t0, max_wall)
             if rep.error:
                 break
@@ -924,8 +973,11 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
                 log("context compacted; saved candidate and global best retained")
             before_reply = len(messages)
             log(f"turn {rep.turns}: waiting on the model (+{clock() - t0:.0f}s)")
+            saved.begin()
             msg, usage = (chat_fn(messages, schemas, max_wall - (clock() - t0)) if max_wall
                           else chat_fn(messages, schemas))
+            if max_cost:
+                saved.begin(receipt=usage)
             cost = rep.count(usage)
             dearest = max(dearest, cost)
             msg = {k: v for k, v in msg.items() if k in ("role", "content", "tool_calls", "reasoning_details")}
@@ -949,6 +1001,7 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
                 # rejected message is never replayed as provider history.
                 transcript.append(feedback[-1])
                 rep.wall_s = round(clock() - t0, 1)
+                save_step()
                 if out is not None:
                     write_run(out, rep, transcript)
                 continue
@@ -959,10 +1012,12 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
                     rep.summary = str(msg.get("content") or "")[:4000]
                     rep.error = "stopped without done()"
                     transcript.extend(messages[before_reply:])
+                    save_step()
                     break
                 nudged = True
                 messages.append({"role": "user", "content": "Use the tools. Call done(summary) when you are finished."})
                 transcript.extend(messages[before_reply:])
+                save_step()
                 save()
                 continue
             shown: list = []
@@ -995,12 +1050,14 @@ def run(project: project_mod.Project, chat_fn: ChatFn, *, attempts: int = 5, max
                 messages.append({"role": "user", "content": picture_parts(shown, project.root)})
             transcript.extend(messages[before_reply:])
             rep.wall_s = round(clock() - t0, 1)
+            save_step()
             if out is not None:
                 write_run(out, rep, transcript)
             if rep.done:
                 break
         else:
-            rep.error = f"hit the turn cap ({max_turns}) without done()"
+            if not rep.done:
+                rep.error = f"hit the turn cap ({max_turns}) without done()"
     except llm.OutOfTime as e:
         rep.error = f"stopped at the time budget ({max_wall:.0f} s) during a model call: {e}"
     except llm.LLMError as e:
@@ -1018,11 +1075,16 @@ def chat_for(backend: llm.Backend, *, effort: str | None = None, max_tokens: int
     dropped and retried instead of holding the run for the whole of `backend.timeout_s`. `cache` sends the
     conversation with `llm.cache_marks` (run with keep_images=None, or the marks are wasted). `left_s` is what a run
     under a time budget has left: the call and its retries get that long and no longer."""
+    max_tokens = max_tokens or llm.DEFAULT_AGENT_MAX_TOKENS
     extra = llm.effort_extra(backend, effort)
 
     def chat(messages: list[dict], tools: list[dict], left_s: float | None = None) -> tuple[dict, dict]:
+        if llm.uses_responses(backend):     # OpenAI's reasoning models take tools with an effort only there
+            out = llm.responses_chat(backend, messages, max_tokens=max_tokens, tools=tools, effort=effort,
+                                     budget_s=left_s)
+            return out["message"], out["usage"]
         if cache:
-            messages = llm.cache_marks(messages)
+            messages = llm.cache_marks(messages, ongoing=bool(tools))
         out = llm.chat_stream(backend, messages, max_tokens=max_tokens, tools=tools, extra=extra, idle_s=idle_s, log=log,
                               budget_s=left_s)
         return out["message"], out["usage"]

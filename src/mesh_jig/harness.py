@@ -45,6 +45,15 @@ def version(package: Path = PACKAGE) -> dict | None:
     return {"commit": commit, "dirty": bool(changed)}
 
 
+def describe(package: Path = PACKAGE) -> str:
+    """Which code `mesh-jig` runs, for `doctor`: the package's folder and the harness commit, or that it is not in a
+    checkout. Launched builders ran a different install than the launcher meant, and could not tell."""
+    v = version(package)
+    if not v:
+        return f"source: {package} (not a git checkout: no harness commit)"
+    return f"source: {package}, harness {v['commit']}{' with uncommitted changes to src/ or skill/' if v['dirty'] else ''}"
+
+
 def in_history(commit: str, package: Path = PACKAGE) -> bool:
     """Whether a recorded commit is in the checkout's own history (HEAD or an ancestor of it). A record made on
     another history names a commit the remote's page does not have, and a link to it leads nowhere."""

@@ -63,18 +63,31 @@ def effort_control(model, effort):
 
 
 class Meter:
-    def __init__(self, chat, root, model=gauntlet.MODEL, *, price_fn=estimate_cost, cost_kind="estimated"):
+    def __init__(self, chat, root, model=gauntlet.MODEL, *, price_fn=estimate_cost, cost_kind="estimated",
+                 resume=False, track_pending=False):
         self.chat, self.root = chat, root
         self.model = model
         self.price_fn = price_fn
         self.cost_kind = cost_kind
+        self.track_pending = track_pending
         self.started = time.monotonic()
         self.calls = []
+        path = root / "accounting.json"
+        if resume and path.is_file():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            self.calls = data["calls"]
+            for call in self.calls:
+                call.setdefault("model", data["model"])
+            self.started -= self.calls[-1]["elapsed_s"] if self.calls else 0
 
     def __call__(self, messages, schemas, *left):
         started = time.monotonic()
         role = "implementor" if schemas else "reviewer"
-        event = {"role": role, "started_s": round(started - self.started, 3)}
+        event = {"role": role, "model": self.model, "started_s": round(started - self.started, 3)}
+        if self.track_pending:
+            event.update(wall_s=0.0, elapsed_s=event["started_s"], estimated_usd=None)
+            self.calls.append(event)
+            gauntlet.write_json(self.root / "accounting.json", self.summary())
         try:
             message, usage = self.chat(messages, schemas, *left)
             event.update(usage=usage, estimated_usd=self.price_fn(usage, self.model),
@@ -86,7 +99,8 @@ class Meter:
         finally:
             event["wall_s"] = round(time.monotonic() - started, 3)
             event["elapsed_s"] = round(time.monotonic() - self.started, 3)
-            self.calls.append(event)
+            if not self.track_pending:
+                self.calls.append(event)
             gauntlet.write_json(self.root / "accounting.json", self.summary())
 
     def summary(self):
@@ -144,7 +158,7 @@ def trajectory(proj, result, meter):
 
 
 def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort=None,
-          idle_s=180, call_timeout_s=600, budget_usd=None):
+          idle_s=180, call_timeout_s=600, budget_usd=None, resume=False):
     if not 1 <= iterations <= 10 or not 1 <= workers <= 4:
         raise ValueError("iterations must be 1..10; workers must be 1..4")
     if model not in MODELS:
@@ -158,21 +172,22 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
         raise ValueError("budget is supported only for Opus and must be in (0, 50]")
     api = gauntlet.backend(model)
     api.timeout_s = call_timeout_s
-    if out.exists():
+    if out.exists() and not resume:
         raise ValueError("use a fresh output directory")
-    gauntlet.clone_seed(source, out / "seed")
+    if not resume:
+        gauntlet.clone_seed(source, out / "seed")
     seed = project.load(out / "seed")
     if not seed.references:
         sheet.write_refs(seed)
         seed = project.load(seed.root)
     if seed.problems():
         raise ValueError("; ".join(seed.problems()))
-    hashes = None
-    for arm in ARMS:
-        copied = gauntlet.clone_seed(seed, out / arm)
-        if hashes is not None and copied != hashes:
-            raise ValueError("seeds differ")
-        hashes = copied
+    hashes = {p.relative_to(seed.root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+              for p in gauntlet.seed_files(seed)}
+    if not resume:
+        for arm in ARMS:
+            if gauntlet.clone_seed(seed, out / arm) != hashes:
+                raise ValueError("seeds differ")
     repo = Path(__file__).resolve().parents[2]
     source_hashes = {p.relative_to(repo).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
                      for folder in ("src", "skill") for p in (repo / folder).rglob("*")
@@ -180,7 +195,7 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
     # a budget means the native transport, which takes the models' whole reply (thinking and the reply share the
     # cap); the compatibility endpoint keeps the cap its sweeps were run at
     from .anthropic_sweep import MAX_OUTPUT_TOKENS
-    max_tokens = MAX_OUTPUT_TOKENS if budget_usd is not None else gauntlet.MAX_TOKENS
+    max_tokens = gauntlet.MAX_TOKENS
     manifest = {"status": "running", "started_utc": datetime.now(timezone.utc).isoformat(),
                 "model": model, "endpoint": gauntlet.URL, "iterations": iterations,
                 "workers": workers, "max_tokens": max_tokens, "max_turns_per_iteration": 24,
@@ -188,13 +203,19 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
                 "idle_s": idle_s, "call_timeout_s": call_timeout_s,
                 "cache_requested": False,
                 "seed_sha256": hashes, "harness_sha256": source_hashes, "arms": {}}
-    gauntlet.write_json(out / "sweep.json", manifest)
+    if resume:
+        old = json.loads((out / "sweep.json").read_text(encoding="utf-8"))
+        if (any(old[key] != manifest[key] for key in ("model", "iterations", "effort", "seed_sha256"))
+                or old.get("budget_usd") != budget_usd):
+            raise ValueError("resume the sweep with its original seed, model, effort, iterations and budget")
+        manifest.update(started_utc=old["started_utc"], arms=old["arms"])
     budget = None
     if budget_usd is not None:
         from .anthropic_sweep import Budget
         budget = Budget(out / "budget.json", budget_usd)
         manifest["budget_usd"] = budget_usd
         manifest["transport"] = "native Messages; no automatic retries"
+    gauntlet.write_json(out / "sweep.json", manifest)
     start = time.monotonic()
 
     def run_arm(arm):
@@ -207,15 +228,17 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
             chat = chat_for(api, budget, arm, max_tokens=max_tokens, log=log)
         else:
             chat = agent.chat_for(api, max_tokens=max_tokens, idle_s=idle_s, log=log)
-        meter = Meter(chat, proj.root, model)
+        meter = Meter(chat, proj.root, model, resume=resume)
         print(f"START {arm}", flush=True)
         if arm == "mesh-jig":
+            target = proj.root / "agent" / "control"
             result = asdict(agent.run(proj, meter, attempts=iterations, max_turns=24 * iterations,
                                      model=model, url=gauntlet.URL,
-                                     out=proj.root / "agent" / "control", log=log))
+                                     out=target, log=log, resume=resume and agent.run_checkpoint.exists(target)))
         else:
             result = gauntlet.run(proj, meter, iterations=iterations, checks=ARMS[arm], model=model,
-                                  max_tokens=max_tokens, log=log)
+                                  max_tokens=max_tokens, log=log,
+                                  resume=resume and agent.run_checkpoint.exists(proj.root / "gauntlet"))
         result["effort"] = effort or "provider default"
         result["effort_control"] = effort_source
         account = meter.summary()
@@ -226,8 +249,12 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
               f"estimated ${account['estimated_usd']:.4f}; {result.get('error', '')}", flush=True)
         return result
 
+    def complete(arm):
+        result = manifest["arms"].get(arm, {})
+        return len(result.get("trajectory", [])) == iterations and not result.get("error")
+
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = {pool.submit(run_arm, arm): arm for arm in ARMS}
+        futures = {pool.submit(run_arm, arm): arm for arm in ARMS if not complete(arm)}
         for future in as_completed(futures):
             arm = futures[future]
             try:
@@ -236,9 +263,7 @@ def sweep(source, out, *, iterations=10, workers=4, model=gauntlet.MODEL, effort
                 manifest["arms"][arm] = {"error": str(error), "done": False}
             gauntlet.write_json(out / "sweep.json", manifest)
     manifest["wall_s"] = round(time.monotonic() - start, 3)
-    manifest["status"] = "complete" if all(
-        len(r.get("trajectory", [])) == iterations and not r.get("error")
-        for r in manifest["arms"].values()) else "incomplete"
+    manifest["status"] = "complete" if all(complete(arm) for arm in ARMS) else "incomplete"
     gauntlet.write_json(out / "sweep.json", manifest)
     return manifest
 
@@ -255,10 +280,13 @@ def main(argv=None):
     parser.add_argument("--idle-seconds", type=float, default=180)
     parser.add_argument("--call-timeout-seconds", type=float, default=600)
     parser.add_argument("--budget-usd", type=float)
+    parser.add_argument("--resume", action="store_true", help="continue the existing sweep in --out")
     args = parser.parse_args(argv)
-    result = sweep(project.load(args.source.resolve()), args.out.resolve(),
-                   iterations=args.iterations, workers=args.workers, model=args.model, effort=args.effort,
-                   idle_s=args.idle_seconds, call_timeout_s=args.call_timeout_seconds, budget_usd=args.budget_usd)
+    out = args.out.resolve()
+    with agent.run_checkpoint.lock(out.parent / agent.run_checkpoint.PRIVATE / out.name):
+        result = sweep(project.load(args.source.resolve()), out, iterations=args.iterations, workers=args.workers,
+                       model=args.model, effort=args.effort, idle_s=args.idle_seconds,
+                       call_timeout_s=args.call_timeout_seconds, budget_usd=args.budget_usd, resume=args.resume)
     return 0 if result["status"] == "complete" else 1
 
 

@@ -394,17 +394,22 @@ def text(project: Project) -> str:
     spec = project.spec
     refs = project.references
     parts = [f"PROJECT {project.name} ({project.root})"]
-    if project.brief.strip():
-        parts.append("WHAT THE MODEL MUST SHOW (brief):\n" + project.brief.strip())
+    appearance = project.brief.strip()
+    if appearance:
+        parts.append("WHAT THE MODEL MUST SHOW (brief):\n" + appearance)
+    motion, _ = project.motion_brief
+    if motion:
+        parts.append(motion)
     parts.append(model_facts(spec))
-    if "material_review" in project.data:
-        import json
-        parts.append("After selecting the base-colour build, review surface finishes against the reference. "
-                     "Use mesh-jig materials to apply or check the final GLB. Material decisions: "
-                     + json.dumps(project.data["material_review"]))
     if project.data.get("face_capabilities") is not None:
         from . import face_capability
         parts.append(face_capability.brief(project.data["face_capabilities"]))
+    if "material_review" in project.data:
+        import json
+        parts.append("AFTER BASE COLOUR: inspect the reference at the delivery scale. Record a region, cue, "
+                     "channels and visual check in jig.json material_review. Empty channels retain the finish. "
+                     "Review the finished GLB under a moving light, then run mesh-jig materials PROJECT GLB. "
+                     "Current decisions: " + json.dumps(project.data["material_review"]))
     if project.scoring_weights is not None:
         parts.append(f"AGGREGATE SCORING VIEW WEIGHTS: {weights_text(project.scoring_weights)}. Hero only contributes if "
                      "explicitly selected.")

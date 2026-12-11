@@ -296,7 +296,7 @@ def run_record(root: Path, run: Path) -> dict | None:
         return None
     keep = ("model", "turns", "evaluations", "best", "cost_usd", "wall_s", "done", "error", "summary", "prompt_tokens",
             "completion_tokens", "tool_calls", "rejected_calls", "harness", "url", "effort", "workflow", "checks",
-            "best_numeric", "latest", "cost_kind", "budget")
+            "best_numeric", "latest", "cost_kind", "cost_basis", "budget")
     return {"name": run.name, **{k: rep.get(k) for k in keep}, "report": _rel(root, run / "report.json"),
             "transcript": _rel(root, run / "transcript.jsonl")}
 
@@ -1085,7 +1085,7 @@ function agentRuns(ref) {
       const bestId = r.best && p.attempts.some(a => a.name === r.best.name) ? p.id + "/" + r.best.name : null;
       return `<details><summary><span><b>${esc(r.model || r.name)}</b><small>${badge(p)} ${esc(p.label === r.name ? r.name : p.label + " / " + r.name)}</small></span>
         ${n(r.best, f(r.best?.numeric_score) + commit(p.attempts.find(a => a.name === r.best?.name)))}${n(r.evaluations, r.evaluations)}${n(r.turns, r.turns)}
-        ${n(r.cost_usd || null, "$" + Number(r.cost_usd).toFixed(3))}${n(r.wall_s, Math.round(r.wall_s) + " s")}
+        ${n(r.cost_usd || null, "$" + Number(r.cost_usd).toFixed(3) + (r.cost_basis === "gpu_electricity" ? " est. GPU electricity" : ""))}${n(r.wall_s, Math.round(r.wall_s) + " s")}
         ${n(r.prompt_tokens, Math.round((r.prompt_tokens + (r.completion_tokens || 0)) / 1000) + "k")}</summary>
         <div class="body"><p class="${r.done ? "ok" : "fail"}">${r.workflow === "visual-gauntlet" ? (r.done ? "Visual iterations complete." : "Visual iterations incomplete.") : (r.done ? "The model called done." : "The model did not call done.")}${r.error ? " " + esc(r.error) : ""}</p>
         ${r.summary ? `<pre>${esc(r.summary)}</pre>` : ""}

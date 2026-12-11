@@ -15,6 +15,7 @@
 |---|---|
 | `name` | Project name. Default: the directory name. |
 | `brief` | Brief file. Default `brief.md`. |
+| `motion_brief` | Optional [animation inputs for the modeller](#animation-inputs-for-the-modeller). |
 | `refs` | Reference view directory. Default `refs`. |
 | `palette` | `{"name": "#rrggbb"}`: the colours the reference is painted in. Turns on the zone measure and the zone maps in `mesh-jig brief`, and names colours for atlas plans. |
 | `model` | The build contract ([model](#model)). Required. |
@@ -23,6 +24,20 @@
 | `criteria` | What this reference is judged on: the scored views, a calibrated outline table, gates and review ([Criteria](#criteria)). |
 | `target` | What a build is for: `quest`, `pcvr` or a name from `targets` ([Targets](#targets)). A command's `--target` says it for one run. Absent: no target, and everything is built and read as before. |
 | `targets` | A target's limits changed for this project, or a target of its own ([Targets](#targets)). |
+
+## Animation inputs for the modeller
+
+Before the first build, put the planned `rig.json` and a geometry brief in the project and add this field to `jig.json`.
+
+```json
+"motion_brief": {"rig": "rig.json", "geometry": "motion-brief.md"}
+```
+
+The modelling brief lists the required clips, durations and loop settings from the rig contract. It also includes the
+geometry brief, which names the parts that must move, the surfaces that will be revealed and the poses to preview before
+freezing the mesh. Save those pose previews with the selected attempt. Pass the same planned contract on to rigging.
+Both filenames are relative to the project. For a hinged jaw, specify where it pivots, where the teeth and inner surfaces
+are attached, and which open pose to inspect.
 
 ## Reference views
 
@@ -448,6 +463,119 @@ machine.
 | `MESH_JIG_PRIORITY` | Priority while limited: `below_normal` (default) or `idle`. |
 
 `mesh-jig doctor` prints the CPU limit in force, and each `eval.json` records the one its build ran under (`cpu`).
+
+## Material review
+
+Base colour and surface finish are independent. After selecting the base-colour build,
+review the important surfaces in the reference, or have the agent fill the list after it
+inspects them. New contracts have a top-level `material_review` list. An empty list means
+the decision is pending. An entry with empty `channels` explicitly retains the finish:
+for an intentionally flat subject, a single entry with a region, cue and check completes
+the decision. Older projects can add the list.
+
+```json
+"material_review": [
+  {"region": "Ivory inserts", "nodes": ["Panel1.Forearm.R"],
+   "cue": "A narrow white reflection crosses the plate",
+   "channels": {"roughness": 0.22}, "check": "Turn the light across the plate beside the dark shell"},
+  {"region": "Carbon forearm", "nodes": ["Forearm.R"],
+   "cue": "Woven relief is visible in close-up",
+   "channels": {"roughness": 0.68, "normal_map": true},
+   "maps": {"normal_map": "textures/weave-normal.png"},
+   "check": "Check weave direction and scale at the closest intended camera"}
+]
+```
+
+Run `mesh-jig materials PROJECT BASE.glb --out FINISHED.glb` to apply the choices
+to named mesh nodes. Each entry covers every primitive of its nodes. For variation
+within a joined mesh, author a spatial map or finish the material slots in a DCC.
+Map files supplied in `maps` are embedded and bound to the existing first UV set.
+For a vertex-colour mesh without UVs, unwrap the mapped surface first. Factors
+alone need no UVs. A roughness map uses green and shares its texture with metallic
+in blue. AO uses red. Use a tangent-space +Y normal and an sRGB emission image.
+`emission_rgb` sets the linear emissive factor, for example `[1, 0, 0]` for red.
+Channel names are `roughness`, `metallic`, `roughness_map`, `normal_map`, `occlusion_map`,
+`emission` and `emission_map`.
+
+`metallic` sets the metallic factor from 0 to 1. The factor multiplies the ORM's blue
+channel, so a brass part needs `"metallic": 1` before its map can read as metal. Two
+optional fields shape an entry's maps:
+
+- `normal_strength` scales the normal map's relief, above 0 and at most 4. Use it when a
+  generated map is too strong for the subject's scale.
+- `tile` repeats every map of the entry that many times across the UVs, through
+  `KHR_texture_transform`, above 0 and at most 256. A script-painted atlas spreads one copy
+  of a map over the whole atlas, so a fine weave comes out coarse. Tile a seamless map.
+
+```json
+{"region": "Brass buckle", "nodes": ["Buckle"], "cue": "Warm metal with hammered dents",
+ "channels": {"metallic": 1, "roughness": 1, "normal_map": true, "roughness_map": true},
+ "maps": {"normal_map": "textures/brass-normal.png", "roughness_map": "textures/brass-orm.png"},
+ "normal_strength": 0.6, "tile": 8, "check": "Sweep the light across the buckle frame"}
+```
+
+Run `mesh-jig materials PROJECT FINISHED.glb` to check an export independently.
+It checks selected bindings, embedded images, UVs and factors and prints the
+visual checks. `--review FILE` reads the list from a JSON file instead of
+`jig.json`. The regular modelling score measures geometry and base appearance.
+
+The standard scored renders show base colour under diffuse lighting. To see
+roughness, normal maps, occlusion and emission, open both exports in a glTF
+material renderer, such as the target engine, Blender after glTF import or
+`mesh-jig material-look` (below). Compare the selected base and finished GLBs at the intended viewing distance
+with the same camera, pose, lights and exposure, and move the light across each
+surface. For subtle relief, also inspect a close-up with an angled light. For
+emission, compare the same dim view. When several channels change and you need
+to attribute an effect, toggle one at a time against the same base. Record which
+differences are visible at delivery scale, and record the finish decision with
+the selected GLB before rigging.
+
+Run `mesh-jig ready PROJECT FINISHED.glb --json` for the delivered file's cost
+and target checks. Pass the same `--target` if the run used a one-off platform.
+Under `cost`, `materials` counts all material definitions in the file and
+`used_materials` counts those assigned to triangle primitives in the active scene.
+The selected attempt's saved score and costs describe its pre-finish export.
+
+### Making the maps
+
+`mesh-jig maps PROJECT` writes seamless maps for each surface into `PROJECT/textures`
+(or `--out DIR`):
+
+- `<name>-normal.png`: an OpenGL tangent-space normal map, +Y up.
+- `<name>-orm.png`: a linear ORM map (R = AO, G = roughness, B = metallic).
+- `<name>-preview.png`: the maps lit from the upper left, tiled 2 x 2.
+- `maps-sheet.png`: every surface in a row.
+
+There are two sources:
+
+- **Code** (`--script maps.py`). The script imports only `math`, `random` and
+  `numpy`. It sets `SURFACES = {name: tile_mm}`, the width of one tile on the model,
+  and defines `surface(name, u, v)`. `u` and `v` are arrays over one tile in [0, 1).
+  The function returns `height` in millimetres and optional `roughness`, `ao` and
+  `metallic`. Build patterns from whole periods of `u` and `v` and the tile repeats
+  with no seam. Normals come from the height at the tile's real size. AO defaults
+  to the height's cavities. The script is checked like a model script and run
+  twice in a child process; the two runs must agree.
+- **Image model** (`--image NAME --prompt TEXT --tile-mm N`). An image model draws a
+  flat swatch from the reference views, then a normal, a roughness and an AO map of
+  it. The maps are then made seamless. Provider: `--provider gemini` (Nano Banana,
+  `GEMINI_API_KEY`) or `openai` (`OPENAI_API_KEY`). Each surface is four paid calls.
+
+`mesh-jig material-look BASE.glb FINISHED.glb --out DIR` renders both GLBs in
+Blender's Cycles under a warm raking key and a cool fill. It writes
+`flat_vs_finished.png` and `showcase.png`. `--closeup X Y Z R` aims the close-up in
+Blender metres (+Z up, front +Y). The modelling renderer shades base colour only,
+so judge a finish here.
+
+An API run adds the stage with `mesh-jig agent PROJECT --materials code`, or with
+`--materials image --map-provider gemini|openai`. After modelling, the builder
+writes `maps.py` and `material_review.json` in `attempts/<pick>-material/`. It sees
+its maps and finishes rendered, and may revise up to `--material-rounds` times
+(default 3). The record is `material.json` in that directory. The numeric workflow
+and the MCP server offer the same steps as the tools `surface_maps` and
+`materials`. `surface_image` is offered only when `MESH_JIG_MAP_IMAGES` names a
+provider.
+
 ## Production choices
 
 Use `mesh-jig init prop --open-ended` for a reference-led evaluation. Freeze the
@@ -487,39 +615,3 @@ its fidelity measurements with `readiness.cost` for actual triangles, materials,
 total GLB bytes, and pixel dimensions per embedded
 image. An unreadable or external image has unknown dimensions. These costs are
 reported separately from the fidelity score.
-
-### Final surface treatment
-
-Base colour and surface finish are independent. Set the top-level
-`material_review` list when a finish is required, or have the agent fill it
-after inspecting the surfaces. An empty list is pending; an entry with empty
-channels explicitly retains the finish. Each entry names the visual cue and
-how to check it. For example:
-
-```json
-{"region":"Shell","nodes":["Shell"],"cue":"A narrow reflection crosses the plate",
- "channels":{"roughness":0.24},"check":"Turn the light across the shell at game distance"}
-```
-
-Apply decisions with `mesh-jig materials PROJECT BASE.glb --out FINISHED.glb`,
-or check a finished export with `mesh-jig materials PROJECT FINISHED.glb`.
-For embedded PNG or JPEG maps, set the channel to true and provide the local
-project file, e.g. `"channels":{"normal_map":true},"maps":{"normal_map":"weave.png"}`.
-Mapped surfaces need UVs. Available channels are roughness, roughness_map,
-normal_map, occlusion_map, emission and emission_map. Optional `emission_rgb`
-sets the linear emissive colour.
-
-The standard scored renders show base colour under diffuse lighting. To see
-roughness, normal maps, occlusion and emission, open both exports in a glTF
-material renderer, such as the target engine or Blender after glTF import.
-Compare the selected base and finished GLBs at the intended viewing distance
-with the same camera, pose, lights and exposure. For subtle relief, also inspect
-a close-up with an angled light. For emission, compare the same dim view. When
-several channels change and you need to attribute an effect, toggle one at a time
-against the same base. Record which differences are visible at delivery scale.
-
-Run `mesh-jig ready PROJECT FINISHED.glb --json` for the delivered file's cost
-and target checks. Pass the same `--target` if the run used a one-off platform.
-Under `cost`, `materials` counts all material definitions in the file and
-`used_materials` counts those assigned to triangle primitives in the active scene.
-The selected attempt's saved score and costs describe its pre-finish export.

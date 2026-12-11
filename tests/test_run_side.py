@@ -77,6 +77,23 @@ def test_a_start_waits_for_the_stagger_only_while_the_run_before_it_is_still_goi
     assert starts == {"r01": 0, "r02": 100, "r03": 700, "r04": 800}
 
 
+def test_side_resume_keeps_finished_runs_and_prioritizes_the_interrupted_child():
+    saved = {"running": [["r02", None]], "pending": [["r03", None]], "following": 4, "reruns": 2,
+             "rows": [{"name": "r01", "delivered": True}]}
+    result, starts, _most = side({"r02": 10, "r03": 10}, count=3, state=saved, at_a_time=1)
+    assert list(starts) == ["r02", "r03"]
+    assert [row["name"] for row in result["runs"]] == ["r01", "r02", "r03"]
+
+
+def test_a_paused_child_remains_in_the_queue_for_explicit_resume():
+    states = []
+    result, starts, _most = side({"r01": 10}, count=1, paused=lambda name: True, persist=states.append)
+    assert result["stopped"] == "some builders were paused" and list(starts) == ["r01"]
+    assert states[-1]["suspended"] == [("r01", None)]
+    again, starts, _most = side({"r01": 10}, count=1, state=states[-1])
+    assert list(starts) == ["r01"] and again["runs"][0]["delivered"]
+
+
 def test_one_at_a_time_and_no_stagger_are_honoured():
     _result, starts, most = side({"r01": 50, "r02": 50, "r03": 50}, count=3, at_a_time=1)
     assert starts == {"r01": 0, "r02": 50, "r03": 100} and most == 1
@@ -191,7 +208,8 @@ def test_a_side_builds_its_runs_and_the_summary_says_what_each_delivered(tmp_pat
         run_side.side(runs, seed, 2, [], server_command=tmp_path / "command.txt")
 
 
-def test_what_follows_the_two_dashes_is_the_builders_and_the_rest_is_the_sides():
+def test_what_follows_the_two_dashes_is_the_builders_and_the_rest_is_the_sides(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)  # main takes the side's lock beside the relative runs directory
     a, builder_args = run_side.arguments(["g00/runs", "--seed", "seeds/cat", "--count", "4", "--stagger", "0", "--",
                                           "--model", "m", "--attempts", "3", "--", "--effort", "low"])
     assert (a.runs, a.seed, a.count, a.stagger, a.at_a_time) == (Path("g00/runs"), Path("seeds/cat"), 4, 0.0, 2)

@@ -17,7 +17,7 @@ from . import review as review_mod
 
 MODEL = "claude-haiku-5-5"
 URL = "https://api.anthropic.com/v1"
-MAX_TOKENS = 65536  # adaptive thinking and visible tool arguments share this budget
+MAX_TOKENS = llm.DEFAULT_AGENT_MAX_TOKENS
 IMPLEMENTOR = """You are the implementor in a tenacious 3D modelling gauntlet. Build a complete model
 matching ALL reference views. Prioritize silhouette, anatomy, proportions, recognizable features and coherent
 surfaces, then materials and small details. A separate adversarial reviewer examines every submitted build.
@@ -126,8 +126,18 @@ def pictures(paths: dict, caption: str) -> list[dict]:
     return parts
 
 
+def shared(parts: list[dict]) -> list[dict]:
+    """The parts with their last marked as the end of what every round's request of one role sends unchanged
+    (`llm.shared_prefix`): the brief and the references come first, so a cached copy can serve every round."""
+    return parts[:-1] + [llm.shared_prefix(parts[-1])] if parts else parts
+
+
 def visual_brief(proj: project.Project) -> str:
-    return (proj.brief + "\n\n" + brief.model_facts(proj.spec) + "\nPALETTE (sRGB): "
+    motion, error = proj.motion_brief
+    if error:
+        raise ValueError(error)
+    return (proj.brief + ("\n\n" + motion if motion else "")
+            + "\n\n" + brief.model_facts(proj.spec) + "\nPALETTE (sRGB): "
             + json.dumps(proj.palette)
             + ("\n" + brief.linear_palette(proj.palette) if proj.palette and proj.spec.get("vertex_colors") else "")
             + ("\nFIXED REGIONS / PARTS / VISIBILITY / CLEARANCE CONTRACT (Blender metres; "
@@ -206,19 +216,19 @@ class Files:
         self.names = {glb.script_name(proj.spec), "atlas_plan.json"}
         self.schemas = [t for t in agent.FILE_TOOLS
                         if t["function"]["name"] in {"read_file", "write_file", "edit_file"}] + [SUBMIT]
-        if "production" in proj.data:
-            self.schemas.append(agent.mcp_schema(agent.mcp_server.choose_production, False))
         if proj.data.get("face_capabilities") is not None:
             self.names.add(face_capability.FILE)
             self.schemas.append(face_capability.BIND_TOOL)
+        if "production" in proj.data:
+            self.schemas.append(agent.mcp_schema(agent.mcp_server.choose_production, False))
 
     def call(self, name, args):
-        if name == "choose_production" and "production" in self.proj.data:
-            return self.tools.call(name, args)[0]
         if name == "bind_face" and self.proj.data.get("face_capabilities") is not None:
             if args:
                 raise agent.Rejected("bind_face takes no arguments; it seals only this attempt")
             return face_capability.seal(self.proj, self.current)
+        if name == "choose_production" and "production" in self.proj.data:
+            return self.tools.call(name, args)[0]
         if name not in {"read_file", "write_file", "edit_file"}:
             raise agent.Rejected(f"unknown file tool {name}")
         path = agent.in_attempt(self.proj.root, args.get("path", ""), file=True)
@@ -239,16 +249,23 @@ parse_tool_batch = llm.parse_tool_batch
 
 def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MODEL,
         max_tokens=MAX_TOKENS, evaluate_fn=None, log=print, checks="none",
-        out=None, url=URL, max_total_turns=0, max_wall=0, keep_better=False) -> dict:
+        out=None, url=URL, max_total_turns=0, max_wall=0, keep_better=False, resume=False) -> dict:
     if checks not in ("none", "builder", "both"):
         raise ValueError("checks must be none, builder or both")
     if iterations < 1 or max_turns < 1:
         raise ValueError("iterations and max-turns must be positive")
     standalone = out is None
     out = Path(out) if out is not None else proj.root / "gauntlet"
-    if out.exists() or (standalone and any(proj.attempts_dir.glob("*/" + glb.script_name(proj.spec)))):
+    prepared = out.exists() and {path.name for path in out.iterdir()} == {agent.run_checkpoint.PRIVATE}
+    if not resume and ((out.exists() and not prepared) or
+                       (standalone and any(proj.attempts_dir.glob("*/" + glb.script_name(proj.spec))))):
         raise ValueError("gauntlet needs a fresh project; existing runs are never overwritten")
-    out.mkdir(parents=True)
+    saved = agent.run_checkpoint.Checkpoint(out, "visual", proj.root, resume=resume, settings={
+        "iterations": iterations, "max_turns": max_turns, "max_total_turns": max_total_turns,
+        "max_wall": max_wall, "checks": checks, "keep_better": keep_better, "target": proj.chosen_target,
+        "inputs": agent.run_checkpoint.modelling_inputs(proj),
+    })
+    out.mkdir(parents=True, exist_ok=resume or prepared)
     report = {"workflow": "visual-gauntlet", "checks": checks, "model": model, "url": url,
               "max_tokens": max_tokens, "max_turns_per_iteration": max_turns,
               "iterations_requested": iterations, "iterations_completed": 0, "done": False,
@@ -258,14 +275,27 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
               "comparisons": []}
     start = time.monotonic()
     previous, feedback, incumbent_review = None, "", ""
+    cursor = {}
+    switched = False
+    if saved.state:
+        state = saved.state
+        switched = (state["report"]["model"], state["report"]["url"]) != (model, url)
+        report.update(state["report"], model=model, url=url, max_tokens=max_tokens, error="")
+        previous, feedback, incumbent_review = state["previous"], state["feedback"], state["incumbent_review"]
+        cursor = state["cursor"]
+        start -= state["elapsed"]
     script_file = glb.script_name(proj.spec)
-    ruled = references.write_ruled(proj, out / "ruled")    # the builder's references; the reviewer's stay plain
-
     def save():
         report["wall_s"] = round(time.monotonic() - start, 1)
         write_json(out / "report.json", report)
 
+    def save_step():
+        saved.save(report=report, previous=previous, feedback=feedback, incumbent_review=incumbent_review,
+                   cursor=cursor, elapsed=time.monotonic() - start)
+
     def call(role, messages, schemas):
+        if saved.pausing():
+            raise RuntimeError(agent.run_checkpoint.PAUSED)
         left_s = max_wall - (time.monotonic() - start) if max_wall else None
         if left_s is not None and left_s <= 0:
             raise BudgetStop("stopped at time budget before next model call")
@@ -274,6 +304,7 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 raise RuntimeError("stopped at total implementor turn cap")
             report["turns"] += 1
         call_start = time.monotonic()
+        saved.begin()
         # under a budget the call gets what the run has left, so one slow call cannot run on past it
         try:
             message, usage = chat_fn(messages, schemas) if left_s is None else chat_fn(messages, schemas, left_s)
@@ -315,19 +346,32 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
     def conversation(index, attempt, files, parts):
         """One conversation of a round: the build that passed (or None) and the last build error."""
         implementor = IMPLEMENTOR
-        if "production" in proj.data:
-            implementor += "\nUse choose_production for pending decisions before writing the first script."
         if proj.data.get("face_capabilities") is not None:
             implementor += "\nFor this facial contract, face_bindings.json is also an allowed attempt file. Seal final edits with bind_face before submit."
+        if "production" in proj.data:
+            implementor += "\nUse choose_production for pending decisions before writing the first script."
         messages = [{"role": "system", "content": implementor}, {"role": "user", "content": parts}]
         rec, error, built = None, "", None
         given = on_disk(attempt)
-        for turn in range(max_turns):
+        first_turn = 0
+        if "conversation" in cursor:
+            state = cursor["conversation"]
+            messages = agent.run_checkpoint.restore_messages(state["messages"], switched=switched,
+                                                              interrupted=saved.interrupted)
+            first_turn, error, built, given = state["turn"], state["error"], state["built"], state["given"]
+
+        def save_turn(turn):
+            cursor["conversation"] = {"messages": messages, "turn": turn, "error": error, "built": built, "given": given}
+            save_step()
+
+        save_turn(first_turn)
+        for turn in range(first_turn, max_turns):
             note = take_steer(proj.root, attempt)
             if note:
                 tell(messages, STEER_HEAD + note)
                 report["steers"].append({"round": index, "turn": turn, "chars": len(note)})
                 log(f"gauntlet round {index}: the person's note ({len(note)} characters) given to the builder")
+                save_turn(turn)
             try:
                 message = call("implementor", messages, files.schemas)
             except BudgetStop:
@@ -355,6 +399,7 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 report["recoveries"].append({"round": index, "turn": turn + 1, "kind": "reply-cut", "ok": False})
                 log(f"gauntlet round {index}: the builder's reply was cut at the {max_tokens}-token output cap; "
                     "it is told so and asked again")
+                save_turn(turn + 1)
                 save()
                 continue
             message = {k: v for k, v in message.items() if k in ("role", "content", "tool_calls", "reasoning_details")}
@@ -369,6 +414,7 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 messages.extend(llm.rejected_tool_turn(message, failure))
                 report["recoveries"].append({"round": index, "turn": turn + 1,
                                              "kind": "invalid-tool-batch", "ok": False})
+                save_turn(turn + 1)
                 save()
                 continue
             messages.append(message)
@@ -397,9 +443,11 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                     f"\n\n[{left} of this round's {max_turns} turns {'is' if left == 1 else 'are'} left and no build "
                     "has passed. Call submit now: a round that ends with no passing build delivers nothing. "
                     "Spend what is left on the smallest repair that makes the build pass.]")
+            save_turn(turn + 1)
         if (attempt / script_file).is_file() and built != on_disk(attempt):
             log(f"gauntlet round {index}: the turns ran out with the script on disk not submitted; submitting it")
             try:
+                saved.begin()
                 rec = build(attempt, "submitted by the loop when the round's turns ran out")
                 error = "" if rec.get("ok") else str(rec.get("error"))
             except (ValueError, OSError, TypeError) as failure:
@@ -415,7 +463,7 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
         that names neither keeps the new build."""
         new_first = index % 2 == 0
         first, second = (rec, incumbent) if new_first else (incumbent, rec)
-        parts = [{"type": "text", "text": proj.brief}] + pictures(proj.references, "Reference")
+        parts = shared([{"type": "text", "text": proj.brief}] + pictures(proj.references, "Reference"))
         parts += pictures(first.get("compare") or {}, "Candidate A: reference left, candidate A right")
         parts += pictures(second.get("compare") or {}, "Candidate B: reference left, candidate B right")
         # the marked regions enlarged for both, so a face's eyes and glasses weigh as they do in the review
@@ -446,18 +494,28 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
             return text + f"Read attempts/{name}/{script_file} before changing it."
         return text + f"SCRIPT ON DISK (attempts/{name}/{script_file}):\n{source}"
 
+    if not resume:
+        save_step()
+    ruled = references.write_ruled(proj, out / "ruled")    # the builder's references; the reviewer's stay plain
     try:
-        for index in range(1, iterations + 1):
-            round_start = time.monotonic()
-            calls_before = len(report["calls"])
+        for index in range(report["iterations_completed"] + 1, iterations + 1):
             name = f"a{index:02d}" if standalone else f"{out.name}-a{index:02d}"
             attempt = proj.attempts_dir / name
-            attempt.mkdir(parents=True, exist_ok=False)
-            if previous:
-                for filename in attempt_files(proj):
-                    source = proj.attempts_dir / previous["name"] / filename
-                    if source.is_file():
-                        shutil.copy2(source, attempt / filename)
+            if not cursor:
+                cursor = {"phase": "prepare", "calls_before": len(report["calls"]),
+                          "round_elapsed": time.monotonic() - start, "retry": 0}
+                save_step()
+            round_start = start + cursor["round_elapsed"]
+            calls_before = cursor["calls_before"]
+            if cursor["phase"] == "prepare":
+                attempt.mkdir(parents=True, exist_ok=resume)
+                if previous:
+                    for filename in attempt_files(proj):
+                        source = proj.attempts_dir / previous["name"] / filename
+                        if source.is_file():
+                            shutil.copy2(source, attempt / filename)
+                cursor["phase"] = "build"
+                save_step()
             files = Files(proj, attempt)
 
             def carried():
@@ -477,9 +535,9 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 return said
 
             def opening(text, files_shown=()):
-                parts = [{"type": "text", "text": visual_brief(proj)}] + pictures(
+                parts = shared([{"type": "text", "text": visual_brief(proj)}] + pictures(
                     {v: p for v, p in proj.references.items() if v not in ruled}, "Reference")
-                parts += pictures(ruled, RULED_CAPTION)
+                    + pictures(ruled, RULED_CAPTION))
                 parts += [{"type": "text", "text": text + ("\nADVERSARIAL FEEDBACK:\n" + feedback if previous else "")}]
                 parts += [{"type": "text", "text": shown} for shown in files_shown]
                 if previous:
@@ -525,34 +583,59 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                         parts += [{"type": "text", "text": "ARTICULATIONS OF PREVIOUS BUILD:\n" + "\n".join(failed)}]
                 return parts
 
-            log(f"gauntlet round {index}/{iterations}: implementor")
-            shown = carried() if previous else []
-            rec, error = conversation(index, attempt, files, opening(
-                f"Round {index}/{iterations}. Current directory: attempts/{name}/. "
-                + (("Your previous script and plan are" if len(shown) > 1 else "Your previous script is")
-                   + " already copied here and shown below, after the feedback. Revise "
-                   + ("them." if len(shown) > 1 else "it.")
-                   if previous else "Create your first complete model."), shown))
-            for _again in range(1, CONVERSATIONS):
-                if rec:
-                    break
-                log(f"gauntlet round {index}/{iterations}: no build passed in {max_turns} turns; a new conversation")
-                rec, error = conversation(index, attempt, files, opening(restart_text(index, name, attempt, error)))
-                report["recoveries"].append({"round": index, "kind": "restarted", "ok": bool(rec)})
-            if not rec:
-                raise RuntimeError(f"round {index} did not produce a successful build in {CONVERSATIONS} "
-                                   f"conversations of {max_turns} turns")
-            if evaluate_fn is not None:
-                evaluate.append_ledger(proj.ledger, rec)
-            candidate = {"name": name, "numeric_score": rec["numeric"]["numeric_score"]}
-            report["evaluations"] += 1
-            report["attempts"].append({**candidate, "ok": True, "reviewed": False})
-            report["latest"] = candidate
-            if report["best_numeric"] is None or candidate["numeric_score"] > report["best_numeric"]["numeric_score"]:
-                report["best_numeric"] = candidate
-                report["best"] = candidate  # compatibility for older viewer/report readers
-            save()  # Preserve a measured candidate even if its review hits a limit or fails.
-            if keep_better and previous is not None and not better_than(index, name, rec, previous):
+            if cursor["phase"] == "build":
+                rec = None
+                if resume and (attempt / evaluate.EVAL_FILE).is_file():
+                    try:
+                        measured = evaluate.read(attempt)
+                    except (OSError, ValueError):
+                        measured = {}
+                    if measured.get("ok"):
+                        rec = measured
+                        if evaluate_fn is None:
+                            evaluate.append_ledger(proj.ledger, rec, once=True)
+                if rec is None:
+                    log(f"gauntlet round {index}/{iterations}: implementor")
+                    shown = carried() if previous else []
+                    initial = opening(
+                        f"Round {index}/{iterations}. Current directory: attempts/{name}/. "
+                        + (("Your previous script and plan are" if len(shown) > 1 else "Your previous script is")
+                           + " already copied here and shown below, after the feedback. Revise "
+                           + ("them." if len(shown) > 1 else "it.")
+                           if previous else "Create your first complete model."), shown)
+                    for retry in range(cursor["retry"], CONVERSATIONS):
+                        parts = initial if retry == 0 else opening(restart_text(index, name, attempt, cursor["error"]))
+                        rec, error = conversation(index, attempt, files, parts)
+                        if retry:
+                            report["recoveries"].append({"round": index, "kind": "restarted", "ok": bool(rec)})
+                        if rec:
+                            break
+                        log(f"gauntlet round {index}/{iterations}: no build passed in {max_turns} turns")
+                        cursor.update(retry=retry + 1, error=error)
+                        cursor.pop("conversation", None)
+                        save_step()
+                if not rec:
+                    raise RuntimeError(f"round {index} did not produce a successful build in {CONVERSATIONS} "
+                                       f"conversations of {max_turns} turns")
+                if evaluate_fn is not None:
+                    evaluate.append_ledger(proj.ledger, rec)
+                candidate = {"name": name, "numeric_score": rec["numeric"]["numeric_score"]}
+                report["evaluations"] += 1
+                report["attempts"].append({**candidate, "ok": True, "reviewed": False})
+                report["latest"] = candidate
+                if report["best_numeric"] is None or candidate["numeric_score"] > report["best_numeric"]["numeric_score"]:
+                    report["best_numeric"] = candidate
+                    report["best"] = candidate  # compatibility for older viewer/report readers
+                cursor.pop("conversation", None)
+                cursor.update(phase="compare", record=rec)
+                save_step()
+                save()
+            rec, candidate = cursor["record"], report["latest"]
+            if cursor["phase"] == "compare":
+                cursor["kept"] = not keep_better or previous is None or better_than(index, name, rec, previous)
+                cursor["phase"] = "review"
+                save_step()
+            if not cursor["kept"]:
                 # judged further from the reference: the next round starts again from the one it was to replace
                 feedback = (incumbent_review + f"\n\nNOTE: your round-{index} build was judged further from the "
                             f"reference than {previous['name']}, so this round starts again from {previous['name']}'s "
@@ -564,14 +647,17 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                                          "calls_start": calls_before, "calls_end": len(report["calls"]),
                                          "failed_gates": evaluate.failed_gates(rec)})
                 report["iterations_completed"] = index
+                cursor = {}
+                save_step()
                 save()
                 continue
             log(f"gauntlet round {index}/{iterations}: adversarial reviewer")
             review_parts = [{"type": "text", "text": proj.brief}]
             if proj.data.get("face_capabilities") is not None:
                 review_parts += [{"type": "text", "text": face_review(proj, rec)}]
-            for caption, paths in review_pictures(proj, rec):
-                review_parts += pictures(paths, caption)
+            for n, (caption, paths) in enumerate(review_pictures(proj, rec)):
+                # the first are the references, the same every round: the end of what each review shares
+                review_parts += shared(pictures(paths, caption)) if n == 0 else pictures(paths, caption)
             reviewer_prompt = REVIEWER
             if checks == "both":
                 review_parts += [{"type": "text", "text": "JIG CHECKS FOR CURRENT BUILD:\n"
@@ -584,7 +670,10 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
             if not rec.get("compare"):
                 raise RuntimeError("no comparison images available for the reviewer")
             review_messages = [{"role": "system", "content": reviewer_prompt}, {"role": "user", "content": review_parts}]
-            response = call("reviewer", review_messages, [])
+            if "response" not in cursor:
+                cursor["response"] = call("reviewer", review_messages, [])
+                save_step()
+            response = cursor["response"]
             feedback = response.get("content") or ""
             if llm.cut_short(report["calls"][-1]["usage"]):
                 # what there is of it still goes to the builder; the report says it is not the whole review
@@ -606,8 +695,11 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
             previous = rec
             if keep_better:          # the build every comparison so far has kept: the run's pick by eye
                 report["kept"] = candidate
+            cursor = {}
+            save_step()
             save()
         report["done"] = True
+        save_step()
     except Exception as error:
         report["error"] = str(error)
         log(f"gauntlet stopped: {error}")
@@ -618,6 +710,9 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
 
 def seed_files(proj: project.Project) -> list[Path]:
     paths = [proj.root / "jig.json", *map(Path, proj.references.values())]
+    if "motion_brief" in proj.data:
+        from . import motion_brief
+        paths.extend(motion_brief.inputs(proj.root, proj.data["motion_brief"]).values())
     for relative in (proj.data.get("brief") or "brief.md", (proj.data.get("sheet") or {}).get("source")):
         if relative:
             candidate = agent.inside(proj.root, str(relative))
@@ -642,33 +737,52 @@ def clone_seed(proj: project.Project, destination: Path) -> dict:
 
 
 def comparison(source: project.Project, out: Path, chat_fn, *, iterations=10, max_turns=24,
-               model=MODEL, max_tokens=MAX_TOKENS, log=print, gauntlet_fn=run, control_fn=agent.run) -> dict:
+               model=MODEL, max_tokens=MAX_TOKENS, log=print, gauntlet_fn=run, control_fn=agent.run,
+               resume=False) -> dict:
     if iterations < 1 or max_turns < 1:
         raise ValueError("iterations and max-turns must be positive")
     if source.problems():
         raise ValueError("; ".join(source.problems()))
-    if out.exists():
-        raise ValueError("comparison output exists; choose a fresh directory")
-    seed_files(source)  # validate before creating either arm
-    out.mkdir(parents=True)
-    hashes = clone_seed(source, out / "gauntlet")
-    if hashes != clone_seed(source, out / "mesh-jig"):
-        raise ValueError("comparison seeds differ")
-    manifest = {"model": model, "url": URL, "iterations": iterations, "seed_sha256": hashes,
+    manifest = {"model": model, "url": URL, "iterations": iterations,
                 "max_tokens": max_tokens, "max_turns_per_iteration": max_turns,
                 "status": "running", "arms": {}}
+    if resume:
+        previous = json.loads((out / "comparison.json").read_text(encoding="utf-8"))
+        if any(previous[key] != manifest[key] for key in ("model", "iterations", "max_tokens", "max_turns_per_iteration")):
+            raise ValueError("resume the comparison with its original settings")
+        manifest.update(seed_sha256=previous["seed_sha256"], arms=previous["arms"])
+    else:
+        if out.exists():
+            raise ValueError("comparison output exists; choose a fresh directory")
+        seed_files(source)  # validate before creating either arm
+        out.mkdir(parents=True)
+        hashes = clone_seed(source, out / "gauntlet")
+        if hashes != clone_seed(source, out / "mesh-jig"):
+            raise ValueError("comparison seeds differ")
+        manifest["seed_sha256"] = hashes
     write_json(out / "comparison.json", manifest)
 
     def control():
         proj = project.load(out / "mesh-jig")
+        target = proj.root / "agent" / "control"
         return asdict(control_fn(proj, chat_fn, attempts=iterations, max_turns=iterations * max_turns,
-                                 model=model, url=URL, out=proj.root / "agent" / "control", log=log))
+                                 model=model, url=URL, out=target, log=log,
+                                 **({"resume": True} if resume and agent.run_checkpoint.exists(target) else {})))
+
+    def complete(arm):
+        result = manifest["arms"].get(arm, {})
+        return result.get("iterations_completed", result.get("evaluations", 0)) == iterations and not result.get("error")
 
     with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = {pool.submit(gauntlet_fn, project.load(out / "gauntlet"), chat_fn,
-                               iterations=iterations, max_turns=max_turns, model=model,
-                               max_tokens=max_tokens, log=log): "gauntlet",
-                   pool.submit(control): "mesh-jig"}
+        futures = {}
+        if not complete("gauntlet"):
+            proj = project.load(out / "gauntlet")
+            continued = {"resume": True} if resume and agent.run_checkpoint.exists(proj.root / "gauntlet") else {}
+            future = pool.submit(gauntlet_fn, proj, chat_fn, iterations=iterations, max_turns=max_turns,
+                                 model=model, max_tokens=max_tokens, log=log, **continued)
+            futures[future] = "gauntlet"
+        if not complete("mesh-jig"):
+            futures[pool.submit(control)] = "mesh-jig"
         for future in as_completed(futures):
             arm = futures[future]
             try:
@@ -676,9 +790,7 @@ def comparison(source: project.Project, out: Path, chat_fn, *, iterations=10, ma
             except Exception as error:
                 manifest["arms"][arm] = {"done": False, "error": str(error)}
             write_json(out / "comparison.json", manifest)
-    manifest["status"] = "complete" if all(
-        manifest["arms"][arm].get("iterations_completed", manifest["arms"][arm].get("evaluations", 0)) == iterations
-        and not manifest["arms"][arm].get("error") for arm in ("gauntlet", "mesh-jig")) else "incomplete"
+    manifest["status"] = "complete" if all(complete(arm) for arm in ("gauntlet", "mesh-jig")) else "incomplete"
     write_json(out / "comparison.json", manifest)
     return manifest
 
@@ -693,6 +805,7 @@ def main(argv=None) -> int:
     parser.add_argument("--max-turns", type=int, default=24, help="implementor turns per iteration; also control budget")
     parser.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
     parser.add_argument("--model", default=MODEL)
+    parser.add_argument("--resume", action="store_true", help="continue an existing gauntlet run or comparison")
     args = parser.parse_args(argv)
     if args.iterations < 1 or args.max_turns < 1 or args.max_tokens < 1:
         parser.error("iteration, turn and token limits must be positive")
@@ -706,11 +819,16 @@ def main(argv=None) -> int:
         chat = agent.chat_for(api, max_tokens=args.max_tokens, idle_s=180, log=lambda s: print(s, flush=True))
         log = lambda s: print(s, flush=True)
         if args.mode == "compare":
-            result = comparison(proj, args.out.resolve(), chat, iterations=args.iterations,
-                                max_turns=args.max_turns, model=args.model, max_tokens=args.max_tokens, log=log)
+            out = args.out.resolve()
+            with agent.run_checkpoint.lock(out.parent / agent.run_checkpoint.PRIVATE / out.name):
+                result = comparison(proj, out, chat, iterations=args.iterations, max_turns=args.max_turns,
+                                    model=args.model, max_tokens=args.max_tokens, log=log, resume=args.resume)
             return 0 if result["status"] == "complete" else 1
-        result = run(proj, chat, iterations=args.iterations, max_turns=args.max_turns,
-                     model=args.model, max_tokens=args.max_tokens, log=log)
+        with agent.run_checkpoint.lock(proj.root / agent.run_checkpoint.PRIVATE):
+            if args.resume:
+                agent.run_checkpoint.pause_file(proj.root / "gauntlet").unlink(missing_ok=True)
+            result = run(proj, chat, iterations=args.iterations, max_turns=args.max_turns,
+                         model=args.model, max_tokens=args.max_tokens, log=log, resume=args.resume)
         return 0 if result["done"] else 1
     except (ValueError, OSError, llm.LLMError) as error:
         print(f"gauntlet: {error}", file=sys.stderr)

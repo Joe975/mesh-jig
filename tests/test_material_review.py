@@ -1,4 +1,5 @@
 import json
+import numpy as np
 
 from PIL import Image
 import pytest
@@ -70,3 +71,63 @@ def test_reject_missing_or_collapsed_uvs(tmp_path, uvs, reason):
     with pytest.raises(ValueError, match=reason):
         material_review.apply(path, tmp_path / "finish.glb", tmp_path, [row])
     assert not (tmp_path / "finish.glb").exists()
+
+
+def test_metallic_normal_strength_and_tiling_are_applied_and_checked(tmp_path):
+    source = textured_glb(tmp_path / "base.glb", image=False)
+    doc, binary = glb.read_glb(source)
+    blob = bytearray(binary)
+    attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+    attrs["TEXCOORD_0"] = rig.append_accessor(doc, blob, glb.accessor(doc, blob, attrs["POSITION"])[:, :2], "VEC2")
+    rig.write_glb(source, doc, blob)
+    Image.new("RGB", (4, 4), (128, 128, 255)).save(tmp_path / "normal.png")
+    Image.new("RGB", (4, 4), (255, 120, 255)).save(tmp_path / "orm.png")
+    row = decision({"metallic": 1.0, "roughness": 0.6, "normal_map": True, "roughness_map": True},
+                   maps={"normal_map": "normal.png", "roughness_map": "orm.png"}, normal_strength=0.4, tile=6)
+    out = tmp_path / "finish.glb"
+    material_review.apply(source, out, tmp_path, [row])
+    assert material_review.check(out, [row]) == []
+    doc, _ = glb.read_glb(out)
+    mat = doc["materials"][doc["meshes"][0]["primitives"][0]["material"]]
+    assert mat["pbrMetallicRoughness"]["metallicFactor"] == 1.0
+    assert mat["normalTexture"]["scale"] == 0.4
+    for slot in (mat["normalTexture"], mat["pbrMetallicRoughness"]["metallicRoughnessTexture"]):
+        assert slot["extensions"]["KHR_texture_transform"]["scale"] == [6, 6]
+    assert "KHR_texture_transform" in doc["extensionsUsed"]
+    # A finish that differs from the decision is reported, field by field.
+    for change in ({"channels": {**row["channels"], "metallic": 0.0}}, {"normal_strength": 1.5}, {"tile": 2}):
+        issues = material_review.check(out, [{**row, **change}])
+        assert issues, change
+
+
+@pytest.mark.parametrize("fields", [
+    {"channels": {"metallic": 1.5}},
+    {"channels": {"roughness": 0.5}, "normal_strength": 0.5},
+    {"channels": {"normal_map": True}, "maps": {"normal_map": "n.png"}, "normal_strength": 0},
+    {"channels": {"roughness": 0.5}, "tile": 4},
+    {"channels": {"normal_map": True}, "maps": {"normal_map": "n.png"}, "tile": -1},
+])
+def test_reject_bad_metallic_strength_or_tile(fields):
+    with pytest.raises(ValueError):
+        material_review.validate([decision(**fields) if "channels" not in fields
+                                  else dict(decision(fields["channels"]), **fields)])
+
+
+def test_tiling_moves_into_a_second_uv_set_for_core_gltf(tmp_path):
+    source = textured_glb(tmp_path / "base.glb", image=False)
+    doc, binary = glb.read_glb(source)
+    blob = bytearray(binary)
+    attrs = doc["meshes"][0]["primitives"][0]["attributes"]
+    attrs["TEXCOORD_0"] = rig.append_accessor(doc, blob, glb.accessor(doc, blob, attrs["POSITION"])[:, :2], "VEC2")
+    rig.write_glb(source, doc, blob)
+    Image.new("RGB", (4, 4), (128, 128, 255)).save(tmp_path / "normal.png")
+    row = decision({"normal_map": True}, maps={"normal_map": "normal.png"}, tile=6, normal_strength=0.5)
+    material_review.apply(source, tmp_path / "tiled.glb", tmp_path, [row])
+    material_review.core_uvs(tmp_path / "tiled.glb", tmp_path / "core.glb")
+    doc, blob = glb.read_glb(tmp_path / "core.glb")
+    assert "extensionsUsed" not in doc and "KHR_texture_transform" not in json.dumps(doc)
+    prim = doc["meshes"][0]["primitives"][0]
+    slot = doc["materials"][prim["material"]]["normalTexture"]
+    assert slot["texCoord"] == 1 and slot["scale"] == 0.5
+    uv0, uv1 = (glb.accessor(doc, blob, prim["attributes"][k]) for k in ("TEXCOORD_0", "TEXCOORD_1"))
+    assert np.allclose(uv1, uv0 * 6)
