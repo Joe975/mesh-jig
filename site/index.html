@@ -446,17 +446,17 @@ function panel(root, picks) {
   p.terrainLinkState=()=>({enabled:!!live,speed:terrainSpeed});
   const setReference = referencePanel(root);
   const referenceFor = name => setReference(p.current?.motionRefs?.[p.current.clipLabels?.[viewer.availableAnimations.indexOf(name)] || name]);
-  const nativePlay=name=>{const label=p.current?.clipLabels?.[viewer.availableAnimations.indexOf(name)]||name;
-    const loop=p.current?.facts?.stages?.clips?.[label]?.metrics?.loop??true;viewer.play({repetitions:loop?Infinity:1});};
-  const cycle=new AnimationCycle((name,loop)=>{
+  // The contract's loop flag controls playlist counts and seam checks only.
+  const nativePlay=()=>viewer.play({repetitions:Infinity});
+  const cycle=new AnimationCycle(name=>{
     referenceFor(name);
-    viewer.animationCrossfadeDuration=300;viewer.animationName=name;viewer.currentTime=0;viewer.play({repetitions:loop?Infinity:1});
+    viewer.animationCrossfadeDuration=300;viewer.animationName=name;viewer.currentTime=0;nativePlay();
     cycleStatus.textContent=fallbackMessage||'All animations · '+words(p.current.clipLabels?.[viewer.availableAnimations.indexOf(name)]||name);
   });
   p.cycle=cycle;
   const boundary=()=>{if(!root.closest('.explore').dataset.gifExporting&&!document.hidden)cycle.boundary();};
   viewer.addEventListener('loop',boundary);viewer.addEventListener('finished',boundary);
-  root.querySelector('.native-pause').onclick=()=>{if(viewer.paused)nativePlay(viewer.animationName);else viewer.pause();root.querySelector('.native-pause').textContent=viewer.paused?'Play':'Pause';};
+  root.querySelector('.native-pause').onclick=()=>{if(viewer.paused)nativePlay();else viewer.pause();root.querySelector('.native-pause').textContent=viewer.paused?'Play':'Pause';};
   root.querySelector('.native-speed').onchange=e=>viewer.timeScale=Number(e.target.value);
   const closeTerrain=(reload=true,notify=true)=>{
     const wasActive=!!live||!!loading;
@@ -483,7 +483,7 @@ function panel(root, picks) {
   };
   entry.onclick=()=>p.openTerrain();
   let resumeNative=false;
-  const visibility=()=>{const visible=!document.hidden&&viewer.getBoundingClientRect().bottom>0&&viewer.getBoundingClientRect().top<innerHeight;if(!visible&&!viewer.paused){resumeNative=true;viewer.pause();}else if(visible&&resumeNative&&!viewer.hidden){resumeNative=false;nativePlay(viewer.animationName);}};
+  const visibility=()=>{const visible=!document.hidden&&viewer.getBoundingClientRect().bottom>0&&viewer.getBoundingClientRect().top<innerHeight;if(!visible&&!viewer.paused){resumeNative=true;viewer.pause();}else if(visible&&resumeNative&&!viewer.hidden){resumeNative=false;nativePlay();}};
   new IntersectionObserver(visibility).observe(viewer);document.addEventListener('visibilitychange',visibility);
   const option = (menu, value, text) => menu.append(new Option(text, value));
   for (const provider of [...new Set(picks.map(x => x.provider))]) option(providerMenu, provider, provider);
@@ -499,7 +499,7 @@ function panel(root, picks) {
     referenceFor(found);
     viewer.animationName = found;
     viewer.currentTime = 0;
-    nativePlay(found);
+    nativePlay();
     p.clip = p.current.clipLabels?.[viewer.availableAnimations.indexOf(found)] || found;
     for (const b of root.querySelectorAll('.stage-play')) b.setAttribute('aria-pressed', String(b.dataset.clip === p.clip));
     for (const b of clips.children) b.setAttribute('aria-pressed', String(b.dataset.clip === p.clip));
@@ -524,7 +524,7 @@ function panel(root, picks) {
   const loaded = () => {
     loadShader();
     if(viewer.hidden)return;viewer.savedAnimations=[...viewer.availableAnimations];buildClips();p.caption(p.lastExtra);p.onLoad();
-    if(returnState){const s=returnState;returnState=null;cycle.stop();Object.assign(cycle,s.cycle);p.clip=s.clip;viewer.animationName=s.nativeClip;referenceFor(s.nativeClip);viewer.currentTime=s.time;viewer.cameraOrbit=s.orbit;viewer.cameraTarget=s.target;viewer.fieldOfView=s.fov+'deg';viewer.jumpCameraToGoal();if(s.paused)viewer.pause();else nativePlay(s.nativeClip);for(const b of clips.children)b.setAttribute('aria-pressed',String(b.dataset.clip===p.clip));}
+    if(returnState){const s=returnState;returnState=null;cycle.stop();Object.assign(cycle,s.cycle);p.clip=s.clip;viewer.animationName=s.nativeClip;referenceFor(s.nativeClip);viewer.currentTime=s.time;viewer.cameraOrbit=s.orbit;viewer.cameraTarget=s.target;viewer.fieldOfView=s.fov+'deg';viewer.jumpCameraToGoal();if(s.paused)viewer.pause();else nativePlay();for(const b of clips.children)b.setAttribute('aria-pressed',String(b.dataset.clip===p.clip));}
     p.scorecard(true);nativeControls.hidden=!viewer.availableAnimations.length;entry.hidden=!p.current?.terrain||root.classList.contains('compare');root.querySelector('.native-pause').textContent=viewer.paused?'Play':'Pause';if(fallbackMessage)cycleStatus.textContent=fallbackMessage;visibility();
   };
   viewer.addEventListener('load', loaded);
