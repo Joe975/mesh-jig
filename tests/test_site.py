@@ -7,6 +7,15 @@ PAGE = ROOT / "site" / "index.html"
 PUBLIC = set((ROOT / "PUBLIC_FILES.txt").read_text(encoding="utf-8").split())
 
 
+def test_gallery_repeats_selected_clips_even_without_a_seam_contract():
+    page = PAGE.read_text(encoding="utf-8")
+    player = page.split("const nativePlay=", 1)[1].split("const buildClips =", 1)[0]
+    assert player.startswith("()=>viewer.play({repetitions:Infinity});")
+    assert "viewer.currentTime = 0;\n    nativePlay();" in player
+    assert "if(viewer.paused)nativePlay()" in player
+    assert player.count("viewer.play(") == 1
+
+
 def test_cloud_canyon_reuses_gallery_glbs_and_umami_property():
     import base64
     import gzip
