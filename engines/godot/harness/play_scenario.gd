@@ -150,7 +150,7 @@ func apply(ground: Heightfield, e: Dictionary) -> void:
 	elif kind == "set_aim":
 		character.set_aim(e["name"], point(e["point"]))
 	elif kind == "set_limb_target":
-		character.set_limb_target(e["name"], point(e["point"]), e["weight"])
+		character.set_limb_target(e["name"], point(e["point"]), e["weight"], e.get("rotation"), point(e.get("pole")), bool(e.get("pull_body", false)))
 	elif kind == "set_ground_enabled":
 		character.set_ground_enabled(e["enabled"])
 	else:

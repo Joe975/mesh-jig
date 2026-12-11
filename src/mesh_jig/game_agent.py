@@ -424,24 +424,26 @@ def run(root, chat_fn, *, out, builds=5, max_turns=0, model='', log=print):
     return report
 
 
-def drive(root, backend, *, builds=5, max_turns=0, max_tokens=8192, max_cost=0, effort=None, idle_s=900, log=print):
+def drive(root, backend, *, builds=5, max_turns=0, max_tokens=None, max_cost=0, effort=None, idle_s=900, log=print):
     from . import anthropic_sweep, gauntlet
     from .gauntlet_sweep import Meter, estimate_cost
     root = Path(root).resolve()
+    max_tokens = max_tokens or llm.DEFAULT_AGENT_MAX_TOKENS
     native = backend.url == gauntlet.URL and backend.model in anthropic_sweep.RATES
     if max_cost and not native:
         raise ValueError('reserved spend caps require the direct Anthropic transport')
     out = root/'agent'/(time.strftime('%Y%m%d-%H%M%S')+'_'+re.sub(r'[^A-Za-z0-9._-]+','-',backend.model)+'_game')
     budget = anthropic_sweep.Budget(out/'budget.json',max_cost,backend.model) if max_cost else None
     if native:
-        chat = anthropic_sweep.chat_for(backend,budget,'game-agent',max_tokens=max_tokens or 8192,effort=effort,log=log,count_tokens=bool(budget))
+        chat = anthropic_sweep.chat_for(backend,budget,'game-agent',max_tokens=max_tokens,effort=effort,log=log,count_tokens=bool(budget))
     else:
-        chat = agent.chat_for(backend,effort=effort,max_tokens=max_tokens or 8192,idle_s=idle_s,log=log)
+        chat = agent.chat_for(backend,effort=effort,max_tokens=max_tokens,idle_s=idle_s,log=log)
     # Meter writes files only after Session has safely created the unique run directory.
     meter = Meter(chat,out,backend.model,price_fn=estimate_cost if native else lambda usage,model:None)
     report = run(root,meter,out=out,builds=builds,max_turns=max_turns,model=backend.model,log=log)
-    report.update(effort=effort,max_cost=max_cost,limits={'builds':builds,'turns':max_turns or builds*4+4,'reply_tokens':max_tokens or 8192})
+    report.update(effort=effort,max_cost=max_cost,limits={'builds':builds,'turns':max_turns or builds*4+4,'reply_tokens':max_tokens})
     report['usage'] = meter.summary()
+    report.update(llm.gpu_electricity_report(backend.model, backend.url, report['usage']['completion_tokens']))
     if budget:budget.save()
     dump(out/'report.json',report)
     return report,out

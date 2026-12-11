@@ -80,6 +80,18 @@ def test_ignoring_terrain_also_fails_penetration(biped, monkeypatch):
     assert not report['gates']['penetration_mm']['passed']
 
 
+def test_a_foot_off_the_terrain_fails_its_gate_and_the_report_is_still_json(biped):
+    pkg, runtime = biped
+    spec = K.walk(runtime)
+    # the terrain ends 0.4 m ahead, so a planted foot walks off it with no ground under it
+    spec['terrain'] = K.field(np.linspace(-1, 1, 3), np.linspace(-.4, 1, 8), lambda x, z: 0.0)
+    _, report = play(pkg, spec)
+    gap = report['gates']['contact_gap_mm']
+    assert gap['off_terrain'] and gap['value'] is None and not gap['passed'] and not report['passed']
+    assert any('off the terrain' in issue for issue in report['issues'])
+    json.dumps(report, allow_nan=False)
+
+
 def test_the_checker_imports_no_runtime():
     source = (Path(game_check.__file__)).read_text(encoding='utf-8')
     imported = {alias.name for node in ast.walk(ast.parse(source)) if isinstance(node, (ast.Import, ast.ImportFrom))

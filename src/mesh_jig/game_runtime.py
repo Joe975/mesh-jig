@@ -114,8 +114,17 @@ class Runtime:
     def set_aim(self, name, point):
         self.aim_targets[name] = None if point is None else np.asarray(point, float)
 
-    def set_limb_target(self, name, point, weight=1.0):
-        self.limb_targets[name] = None if point is None else (np.asarray(point, float), float(weight))
+    def set_limb_target(self, name, point, weight=1.0, rotation=None, pole=None, pull_body=False):
+        if point is None:
+            self.limb_targets[name] = None
+            return
+        if rotation is None:
+            rot = None
+        else:
+            r = np.asarray(rotation, float)
+            rot = game_scenario.quat_matrix(r) if r.shape == (4,) else r.reshape(3, 3)
+        pol = None if pole is None else np.asarray(pole, float)
+        self.limb_targets[name] = (np.asarray(point, float), float(weight), rot, pol, bool(pull_body))
 
     def set_ground_enabled(self, enabled):
         self.ground_on = bool(enabled)
@@ -124,19 +133,53 @@ class Runtime:
         if self.first:                    # the ground weight starts where the calls before the first frame left it
             self.ground_weight = 1.0 if self.ground_on else 0.0
         pose, votes = self.animate(dt)
-        self.votes = votes                 # diagnostic stance/clip labels; never consumed by the solver
+        self.votes = votes                 # diagnostic stance/clip labels; the solver uses the local votes
         model = self.body.world(pose)
         world = {n: self.place(root, model[self.body.node[n]]) for n in self.names}
         self.adapt(world, root, votes, ground, dt)
         for aim in self.spec['aims']:            # aims before limb targets: an aim's chain may carry a limb
             self.aim(world, root, aim, dt)
+        self.pull_body_for_targets(world)
         for limb in self.spec['limbs']:
             target = self.limb_targets.get(limb['name'])
             if target is not None and target[1] > 0:
-                tip = world[limb['joints'][-1]][:3, 3]
-                self.solve(world, root, limb, tip+target[1]*(target[0]-tip))
+                point, weight, rot, pole, _ = target
+                tip = limb['joints'][-1]
+                cur = world[tip][:3, 3]
+                self.solve(world, root, limb, cur+weight*(point-cur), pole=pole)
+                if rot is not None:
+                    self.rotate(world, tip, self.slerp(np.eye(3), rot @ world[tip][:3, :3].T, weight), world[tip][:3, 3])
         self.first = False
         return world
+
+    def pull_body_for_targets(self, world):
+        """Translate the body joint just enough so weight-bearing limb targets (pull_body=True) stay within reach."""
+        body_spec = self.spec.get('body')
+        if not body_spec:
+            return
+        needs = []
+        for limb in self.spec['limbs']:
+            target = self.limb_targets.get(limb['name'])
+            if target is None or target[1] <= 0 or not target[4]:
+                continue
+            point, weight = target[0], target[1]
+            hip = world[limb['joints'][0]][:3, 3]
+            tip = world[limb['joints'][-1]][:3, 3]
+            goal = tip+weight*(point-tip)
+            reach = self.reach(limb)
+            d = goal-hip
+            dist = float(np.linalg.norm(d))
+            if dist > reach and dist > 1e-9:
+                needs.append(d*(1.0-reach/dist))
+        if not needs:
+            return
+        pull = np.mean(needs, axis=0)
+        g = self.spec.get('ground')
+        max_pull = max(0.35, float(g['drop_m_max']), float(g['rise_m_max'])) if g else 0.35
+        length = float(np.linalg.norm(pull))
+        if length > max_pull:
+            pull = pull*(max_pull/length)
+        self.translate(world, body_spec['joint'], pull)
 
     def place(self, root, model):
         """2. A joint's world matrix: the root's world matrix times its model-space matrix. Both are glTF axes; an
@@ -466,13 +509,13 @@ class Runtime:
             world[n] = m @ world[n]
 
     # 3, 4. solvers ----------------------------------------------------------------------------------------------
-    def solve(self, world, root, limb, target):
+    def solve(self, world, root, limb, target, pole=None):
         if limb['solver'] == 'two_bone':
-            self.two_bone(world, root, limb, target)
+            self.two_bone(world, root, limb, target, pole=pole)
         elif limb['solver'] == 'chain':
             self.chain(world, limb, target)
 
-    def two_bone(self, world, root, limb, target):
+    def two_bone(self, world, root, limb, target, pole=None):
         """Analytic: the knee in the plane of hip, target and pole; the reach clamped so the knee's inner angle stays
         within bend_degrees. Each bone is turned by the shortest rotation onto its new direction."""
         a, b, c = limb['joints']
@@ -483,8 +526,8 @@ class Runtime:
         d = target-pa
         r = float(np.clip(np.linalg.norm(d), reach(lo), min(reach(hi), REACH*(l1+l2))))
         direction = unit(d) if np.linalg.norm(d) > 1e-9 else unit(pc-pa)
-        pole = root[:3, :3] @ np.asarray(limb['pole'], float)
-        side = pole-direction*(pole @ direction)
+        pole_v = unit(pole) if (pole is not None and np.linalg.norm(pole) > 1e-9) else root[:3, :3] @ np.asarray(limb['pole'], float)
+        side = pole_v-direction*(pole_v @ direction)
         if np.linalg.norm(side) < 1e-6:                          # pole along the leg: keep the knee where it is
             side = (pb-pa)-direction*((pb-pa) @ direction)
         cos_a = float(np.clip((l1*l1+r*r-l2*l2)/(2*l1*r), -1, 1))
@@ -584,7 +627,9 @@ def apply(runtime, ground, event):
     elif kind == 'set_aim':
         runtime.set_aim(event['name'], event['point'])
     elif kind == 'set_limb_target':
-        runtime.set_limb_target(event['name'], event['point'], event['weight'])
+        runtime.set_limb_target(event['name'], event['point'], event['weight'],
+                                rotation=event.get('rotation'), pole=event.get('pole'),
+                                pull_body=event.get('pull_body', False))
     elif kind == 'set_ground_enabled':
         runtime.set_ground_enabled(event['enabled'])
     else:

@@ -402,13 +402,15 @@ def ledger_line(rec: dict) -> str:
             f"{f('numeric_score', 4)} | {gate_tally(rec)} | {triangles_text(rec)} | {verdict} | {(rec.get('note') or '').replace('|', '/')} |")
 
 
-def append_ledger(path: Path, rec: dict) -> None:
+def append_ledger(path: Path, rec: dict, *, once: bool = False) -> None:
     """Append the attempt's line. A ledger begun under other columns gets the header again first, so no row sits
     under a header it does not fit. Cooperating writers serialize only this read/header/append section."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with _ledger_writer_ownership(path):
         text = path.read_text(encoding="utf-8") if path.is_file() else ""
+        if once and any(line.startswith(f"| {rec['name']} | ok |") for line in text.splitlines()):
+            return
         heads = [line for line in text.splitlines() if line.startswith("| attempt |")]
         with open(path, "a", encoding="utf-8") as f:
             if not text.strip():
@@ -416,6 +418,40 @@ def append_ledger(path: Path, rec: dict) -> None:
             elif not heads or heads[-1] != LEDGER_HEAD.splitlines()[0]:
                 f.write(("" if text.endswith("\n") else "\n") + "\n" + LEDGER_HEAD)
             f.write(ledger_line(rec) + "\n")
+
+
+def duplicate_of(project: Project, ledger: Path, script: str | Path) -> str:
+    """The name of an attempt the ledger records as measured whose script has the same bytes as `script`, under
+    the same comparison context (inputs and harness source), or "". Measuring it again gives the same numbers and
+    only adds a second line: a builder's failed edit once left a script unchanged and spent two submissions so."""
+    try:
+        source = Path(script).read_bytes()
+        text = Path(ledger).read_text(encoding="utf-8")
+    except OSError:
+        return ""
+    names = []
+    for line in text.splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(cells) > 2 and cells[1] == "ok" and cells[0] and cells[0] not in names:
+            names.append(cells[0])
+    current = None
+    for name in names:
+        attempt = project.attempts_dir / name
+        try:
+            rec = read(attempt)
+            recorded = Path(rec.get("script") or attempt / glb.script_name(project.spec))
+            if not rec.get("ok") or recorded.read_bytes() != source:
+                continue
+        except (OSError, ValueError):
+            continue
+        if current is None:
+            try:
+                current = {comparison_context.FIELD: comparison_context.signature(project)}
+            except (OSError, ValueError, TypeError):
+                return ""
+        if comparison_context.has_provenance(rec) and comparison_context.compatible(rec, current):
+            return name
+    return ""
 
 
 @contextmanager

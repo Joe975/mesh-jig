@@ -50,6 +50,21 @@ def test_the_version_is_the_checkouts_commit_and_clean_until_the_harness_changes
 
 
 @git
+def test_doctor_says_which_source_and_commit_it_runs(checkout, tmp_path, capsys):
+    root, package = checkout
+    head = run(root, "rev-parse", "--short", "HEAD")
+    assert harness.describe(package) == f"source: {package}, harness {head}"
+    (root / "skill" / "SKILL.md").write_text("changed\n")
+    assert harness.describe(package).endswith("with uncommitted changes to src/ or skill/")
+    outside = tmp_path / "nowhere" / "pkg"
+    outside.mkdir(parents=True)
+    assert "not a git checkout" in harness.describe(outside)
+    from mesh_jig import cli
+    cli.main(["doctor"])
+    assert f"source: {harness.PACKAGE}" in capsys.readouterr().out
+
+
+@git
 def test_a_copy_installed_inside_some_other_repository_has_no_version(checkout, tmp_path):
     root, _ = checkout
     installed = root / "venv" / "site-packages" / "pkg"

@@ -232,7 +232,7 @@ def test_the_agents_chat_is_the_streamed_one(monkeypatch):
     chat = agent.chat_for(BACKEND, effort="low", idle_s=12.0)
     assert chat([{"role": "user", "content": "x"}], [{"t": 1}]) == ({"role": "assistant", "content": "ok"}, {"prompt_tokens": 1})
     assert seen["idle_s"] == 12.0 and seen["tools"] == [{"t": 1}] and seen["extra"] == {"reasoning_effort": "low"}
-    assert seen["max_tokens"] is None
+    assert seen["max_tokens"] == llm.DEFAULT_AGENT_MAX_TOKENS
 
 
 def test_the_agent_command_takes_an_idle_limit():

@@ -1,6 +1,8 @@
 """Native Messages transport for explicit effort and a conservative shared spend cap.
 
-No retries: a failed request retains its entire worst-case reservation. At verified Anthropic
+A failed request retains its entire worst-case reservation, since it may have been charged. The one
+exception is a request the API refused with a 4xx status before any reply: it is not billed, so its
+reservation is released and the request is made once more. At verified Anthropic
 5.5 model rates, a full 1M input context (including any cold cache-write premium) plus the output cap is reserved
 before dispatch. This intentionally stops short of the cap when headroom is low.
 """
@@ -12,6 +14,7 @@ import json
 import math
 import threading
 import time
+import urllib.error
 import urllib.request
 
 from . import gauntlet, llm, metrics
@@ -21,11 +24,12 @@ RATES = {"claude-fable-5-2": (8., 40.), "claude-opus-5-5": (4., 20.), "claude-so
 # What every model in RATES can write in one reply, thinking included. At high effort the thinking alone has taken
 # 50,000 to 63,000 tokens before a script was written, so a cap of 65,536 leaves a reply almost no room.
 MAX_OUTPUT_TOKENS = 128_000
+REJECTED_RETRIES = 1    # a request refused with a 4xx status (not billed) is made again this many times
 CUT = "max_tokens"      # the stop reason of a reply that ran into the output cap
 
 
 class Budget:
-    def __init__(self, path, limit, model="claude-opus-5-5"):
+    def __init__(self, path, limit, model="claude-opus-5-5", *, switch_model=False):
         if not math.isfinite(limit) or limit <= 0 or model not in RATES:
             raise ValueError("budget must be finite and positive, with verified model pricing")
         self.model = model
@@ -36,9 +40,12 @@ class Budget:
         self.entries = []
         if path.exists():
             old = json.loads(path.read_text())
-            if old.get("model", "claude-opus-5-5") != model:
+            old_model = old.get("model", "claude-opus-5-5")
+            if old_model != model and not switch_model:
                 raise ValueError("budget ledger belongs to another model")
             self.entries = old["entries"]
+            for entry in self.entries:
+                entry.setdefault("model", old_model)
             if self.committed() > limit:
                 raise ValueError("existing reservations exceed budget")
 
@@ -65,7 +72,7 @@ class Budget:
             if self.committed() + amount > self.limit:
                 raise llm.LLMError("budget stop: insufficient room for worst-case request")
             index = len(self.entries)
-            self.entries.append({"label": label, "state": "reserved", "max_tokens": max_tokens,
+            self.entries.append({"label": label, "state": "reserved", "max_tokens": max_tokens, "model": self.model,
                                  "charged_or_reserved_usd": amount, "cache_ttl": "5m" if cache else None,
                                  'input_tokens_bound':input_tokens})
             self.active.add(index)
@@ -82,6 +89,16 @@ class Budget:
             if amount > self.entries[index]["charged_or_reserved_usd"]:
                 raise llm.LLMError("provider usage exceeded request reservation")
             self.entries[index].update(state="completed", charged_or_reserved_usd=amount, usage=usage)
+            self.active.discard(index)
+            self.save()
+            self.changed.notify_all()
+
+    def rejected(self, index, status, body=""):
+        """A request the API refused with a 4xx status before any reply: not billed, so nothing stays reserved.
+        The status and the start of the error body are kept, since a refusal with no reason can't be diagnosed."""
+        with self.changed:
+            self.entries[index].update(state="rejected_released", charged_or_reserved_usd=0.0,
+                                       http_status=status, error=body[:2000])
             self.active.discard(index)
             self.save()
             self.changed.notify_all()
@@ -131,7 +148,9 @@ def identity(message):
     return hashlib.sha256(json.dumps(value, sort_keys=True).encode()).hexdigest()
 
 
-def text_blocks(content):
+def text_blocks(content, prefix=None):
+    """The native blocks of OpenAI-style content. A block converted from a part marked `llm.shared_prefix` is appended
+    to `prefix` when given; the mark itself is never sent."""
     if isinstance(content, str):
         return [{"type": "text", "text": content}] if content else []
     blocks = []
@@ -147,11 +166,13 @@ def text_blocks(content):
                           "media_type": header[5:].split(";")[0], "data": data}})
         else:
             raise ValueError(f"unsupported content part {part['type']}")
+        if prefix is not None and part.get(llm.PREFIX):
+            prefix.append(blocks[-1])
     return blocks
 
 
 def payload(messages, schemas, history, model, max_tokens, effort="high", *, cache=True):
-    system, converted = [], []
+    system, converted, prefix = [], [], []
     for message in messages:
         role = message["role"]
         if role == "system":
@@ -170,7 +191,7 @@ def payload(messages, schemas, history, model, max_tokens, effort="high", *, cac
                     blocks.append({"type": "tool_use", "id": call["id"], "name": f["name"],
                                    "input": json.loads(f["arguments"])})
         else:
-            blocks = text_blocks(message.get("content"))
+            blocks = text_blocks(message.get("content"), prefix)
         if not blocks:
             continue
         if converted and converted[-1]["role"] == role:
@@ -186,11 +207,14 @@ def payload(messages, schemas, history, model, max_tokens, effort="high", *, cac
                          "description": t["function"].get("description", ""),
                          "input_schema": t["function"]["parameters"]} for t in schemas]
     if cache:
-        # Four breakpoints at most: system, opening, previous request, current request.
-        # The previous endpoint survives even a tool result with >20 image blocks.
+        # Four breakpoints at most: the shared prefix (else the system prompt), opening, previous request, current
+        # request. The previous endpoint survives even a tool result with >20 image blocks. A shared-prefix mark
+        # (llm.shared_prefix) covers tools and system too, so it takes the system prompt's place: what another
+        # conversation sends unchanged is then read back, not written again. A request offered no tools has no next
+        # turn (a reviewer, a comparer): only its shared prefix is marked, since its end is never read back.
         users = [m for m in converted if m["role"] == "user"]
-        targets = ([system] if system else [])
-        if users:
+        targets = [prefix[:1]] if prefix else ([system] if system else [])
+        if users and schemas:
             indices = {0, *range(max(0, len(users) - 2), len(users))}
             targets.extend(users[i]["content"] for i in sorted(indices))
         for blocks in targets:
@@ -254,7 +278,7 @@ def read_stream(response):
     return [blocks[i] for i in sorted(blocks)], usage, model, stop_reason
 
 
-def chat_for(api, budget, label, *, max_tokens=65536, opener=urllib.request.urlopen,
+def chat_for(api, budget, label, *, max_tokens=llm.DEFAULT_AGENT_MAX_TOKENS, opener=urllib.request.urlopen,
              log=lambda text: None, effort="high", cache=True, count_tokens=False):
     """The chat function over the native Messages API. `usage["mesh_jig_completion"]` carries the endpoint's own
     stop reason, as `llm.assemble_chunks` does for the other transport. A reply cut at the output cap comes back
@@ -282,27 +306,44 @@ def chat_for(api, budget, label, *, max_tokens=65536, opener=urllib.request.urlo
             with opener(counter,timeout=api.timeout_s) as response:count=json.loads(response.read(65536)).get('input_tokens')
             if type(count) is not int or not 0<=count<=1_000_000:raise llm.LLMError('invalid provider input token count')
             bound=min(1_100_000,math.ceil(count*1.1)+1024)
-        ticket = budget.reserve(max_tokens, label, wait=True, cache=cache,input_tokens=bound) if budget is not None else None
         start = time.monotonic()
-        log(f"native {api.model} {effort or 'default'} call; budget reservation {ticket}")
-        # One request only. Any transport failure leaves its reservation intact.
-        try:
-            timeout = api.timeout_s if left_s is None else max(1.0, min(api.timeout_s or left_s, left_s))
-            # Reserve first: a budget refusal is not a dispatched request. Preserve measured
-            # usage even if serving-model validation or budget settlement subsequently fails.
-            with metrics.request(model=api.model, provider="anthropic",
-                                 role="implementor" if schemas else "reviewer", retry_index=0) as measured:
-                with opener(request, timeout=timeout) as response:
-                    blocks, raw_usage, served, stop_reason = read_stream(response)
-                measured.usage(raw_usage, dialect="anthropic")
+        for attempt in range(REJECTED_RETRIES + 1):
+            ticket = budget.reserve(max_tokens, label, wait=True, cache=cache,input_tokens=bound) if budget is not None else None
+            log(f"native {api.model} {effort or 'default'} call; budget reservation {ticket}")
+            # Any failure but a 4xx refusal leaves its reservation intact and is not made again here.
+            try:
+                timeout = api.timeout_s if left_s is None else max(1.0, min(api.timeout_s or left_s, left_s))
+                # Reserve first: a budget refusal is not a dispatched request. Preserve measured
+                # usage even if serving-model validation or budget settlement subsequently fails.
+                with metrics.request(model=api.model, provider="anthropic",
+                                     role="implementor" if schemas else "reviewer", retry_index=attempt) as measured:
+                    with opener(request, timeout=timeout) as response:
+                        blocks, raw_usage, served, stop_reason = read_stream(response)
+                    measured.usage(raw_usage, dialect="anthropic")
                 if served != api.model:
                     raise llm.LLMError(f"unexpected serving model {served}")
                 if budget is not None:
                     budget.settle(ticket, raw_usage)
-        except Exception:
-            if budget is not None:
-                budget.failed(ticket)
-            raise
+                break
+            except urllib.error.HTTPError as error:
+                if not 400 <= error.code < 500:
+                    if budget is not None:
+                        budget.failed(ticket)
+                    raise
+                try:
+                    detail = error.read().decode("utf-8", "replace")
+                except Exception:
+                    detail = ""
+                if budget is not None:
+                    budget.rejected(ticket, error.code, detail)
+                log(f"native call refused with HTTP {error.code}: {detail[:500]}")
+                if attempt == REJECTED_RETRIES:
+                    # an LLMError, not the HTTPError (an OSError), so a caller's dropped-call retry doesn't repeat it
+                    raise llm.LLMError(f"HTTP {error.code} twice in a row: {detail[:500]}") from error
+            except Exception:
+                if budget is not None:
+                    budget.failed(ticket)
+                raise
         message = {"role": "assistant", "content": "".join(b["text"] for b in blocks if b["type"] == "text")}
         calls = [] if stop_reason == CUT else [
             {"id": b["id"], "type": "function", "function": {"name": b["name"], "arguments": json.dumps(b["input"])}}

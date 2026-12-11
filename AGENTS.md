@@ -3,6 +3,8 @@
 For gallery models built with video references, publish clip-matched GIFs under the viewer.
 
 Republishing the reference site: follow the shared [reference-site publishing rules](skill/mesh-jig-publish-results/SKILL.md#reference-site-publishing).
+In the private source checkout, publish runs with `tools/site/publish.py` as the "How" section of
+`docs/REFERENCE_SITE.md` describes.
 
 Generating or repairing a multi-view reference sheet: read `skill/mesh-jig-reference-sheet/SKILL.md`.
 

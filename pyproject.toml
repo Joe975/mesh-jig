@@ -29,4 +29,5 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]
-markers = ["blender: runs the real Blender (skipped when it is not installed)"]
+markers = ["blender: runs the real Blender (skipped when it is not installed)",
+           "godot: runs the real Godot headless (skipped when it is not found)"]

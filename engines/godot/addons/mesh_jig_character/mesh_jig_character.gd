@@ -76,6 +76,7 @@ func setup(p_spec: Dictionary) -> void:
 	var player: AnimationPlayer = players[0] if not players.is_empty() else null
 	if player != null:
 		player.stop()                   # this character's runtime poses every joint; the player only holds the clips
+	_ensure_vertex_colors(model_root)
 	body = Body.new()
 	body.setup(spec, model_root, skeleton, player, clip_data)
 	for w in body.warnings:
@@ -142,8 +143,10 @@ func set_aim(aim_name: String, point) -> void:
 
 
 ## point: a world Vector3, or null to release the limb. The weight is applied as given: ramp it for a smooth move.
-func set_limb_target(limb: String, point, weight: float = 1.0) -> void:
-	runtime.set_limb_target(limb, point, weight)
+## Optional rotation (Basis, Quaternion or [x,y,z,w]) aligns the tip; optional pole (Vector3) steers two_bone bend;
+## pull_body=true shifts the body joint within reach of weight-bearing holds (climbing, vaulting).
+func set_limb_target(limb: String, point, weight: float = 1.0, rotation = null, pole = null, pull_body: bool = false) -> void:
+	runtime.set_limb_target(limb, point, weight, rotation, pole, pull_body)
 
 
 func set_ground_enabled(enabled: bool) -> void:
@@ -186,6 +189,30 @@ func debug_state() -> Dictionary:
 func _warning(text: String) -> void:
 	warnings.append(text)
 	push_warning("MeshJigCharacter %s: %s" % [name, text])
+
+
+## Vertex-coloured GLBs with no glTF material import into Godot as solid white; attach a shared vertex-color material
+## only on surfaces that carry COLOR_0 and have no material yet.
+static func _ensure_vertex_colors(root_node: Node) -> void:
+	var shared: StandardMaterial3D = null
+	for node in root_node.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			if (mi.mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_COLOR) == 0:
+				continue
+			var mat := mi.get_active_material(s)
+			if mat == null:
+				if shared == null:
+					shared = StandardMaterial3D.new()
+					shared.vertex_color_use_as_albedo = true
+					shared.roughness = 0.85
+				mi.set_surface_override_material(s, shared)
+			elif mat is BaseMaterial3D and not mat.vertex_color_use_as_albedo and mat.albedo_texture == null:
+				var copy := mat.duplicate() as BaseMaterial3D
+				copy.vertex_color_use_as_albedo = true
+				mi.set_surface_override_material(s, copy)
 
 
 func _warn_unknown() -> void:

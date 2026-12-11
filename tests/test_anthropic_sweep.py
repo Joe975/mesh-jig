@@ -141,7 +141,7 @@ def test_incomplete_stream_is_not_retried_and_retains_reservation(tmp_path):
     with pytest.raises(llm.LLMError, match="incomplete"):
         chat([{"role": "user", "content": "hello"}], [])
     assert len(count) == 1
-    assert budget.committed() == pytest.approx(6.81072)
+    assert budget.committed() == pytest.approx(7.9)
 
 
 def test_opus_rates_and_effort_are_explicit():
@@ -211,8 +211,55 @@ def test_unexpected_serving_model_keeps_full_reservation(tmp_path):
     budget = native.Budget(tmp_path / "budget.json", 10)
     with pytest.raises(llm.LLMError, match="unexpected serving"):
         native.chat_for(api, budget, "test", opener=opener)([{"role": "user", "content": "hi"}], [])
-    assert budget.committed() == pytest.approx(6.81072)
+    assert budget.committed() == pytest.approx(7.9)
     assert budget.entries[0]["state"] == "unknown_charge_reserved"
+
+
+def refused(code, body=b""):
+    import urllib.error
+    return urllib.error.HTTPError("https://api.anthropic.com/v1/messages", code, "refused", {}, io.BytesIO(body))
+
+
+def test_a_4xx_refusal_releases_its_reservation_and_is_made_once_more(tmp_path):
+    calls = []
+    def opener(req, **kw):
+        calls.append(1)
+        if len(calls) == 1:
+            raise refused(400, b'{"error":{"message":"too many images"}}')
+        return stream_events(events())
+    api = SimpleNamespace(model="claude-opus-5-5", url="https://api.anthropic.com/v1", key="test", timeout_s=900)
+    # Room for one worst-case call only: the retry fits only if the refused call's reservation was released.
+    budget = native.Budget(tmp_path / "budget.json", 8)
+    msg, usage = native.chat_for(api, budget, "test", opener=opener)([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 2 and usage["completion_tokens"] == 100
+    assert budget.entries[0]["state"] == "rejected_released"
+    assert budget.entries[0]["http_status"] == 400 and "too many images" in budget.entries[0]["error"]
+    assert budget.committed() == pytest.approx(.00208)
+
+
+def test_a_second_4xx_refusal_ends_the_call_as_an_llm_error(tmp_path):
+    calls = []
+    def opener(req, **kw):
+        calls.append(1)
+        raise refused(400, b"bad")
+    api = SimpleNamespace(model="claude-opus-5-5", url="https://api.anthropic.com/v1", key="test", timeout_s=900)
+    budget = native.Budget(tmp_path / "budget.json", 8)
+    with pytest.raises(llm.LLMError, match="HTTP 400 twice"):
+        native.chat_for(api, budget, "test", opener=opener)([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 2 and budget.committed() == 0
+
+
+def test_a_5xx_failure_keeps_its_reservation_and_is_not_made_again(tmp_path):
+    import urllib.error
+    calls = []
+    def opener(req, **kw):
+        calls.append(1)
+        raise refused(529)
+    api = SimpleNamespace(model="claude-opus-5-5", url="https://api.anthropic.com/v1", key="test", timeout_s=900)
+    budget = native.Budget(tmp_path / "budget.json", 10)
+    with pytest.raises(urllib.error.HTTPError):
+        native.chat_for(api, budget, "test", opener=opener)([{"role": "user", "content": "hi"}], [])
+    assert len(calls) == 1 and budget.entries[0]["state"] == "unknown_charge_reserved"
 
 
 def cut_events():

@@ -256,10 +256,12 @@ def test_old_pictures_become_captions_and_the_references_stay():
 
 
 def three_attempts(prefix):
-    """A scripted model that measures three attempts, the second and third copied from the first."""
-    turns = [[call("write_file", path=f"attempts/{prefix}1/ship.py", text=SCRIPT)],
+    """A scripted model that measures three attempts, the second and third copied from the first and changed (an
+    unchanged copy is refused as already measured)."""
+    turns = [[call("write_file", path=f"attempts/{prefix}1/ship.py", text=SCRIPT + f"# {prefix}1\n")],
              [call("evaluate", 1, script=f"attempts/{prefix}1/ship.py")]]
     turns += [[call("copy_attempt", n, source=f"attempts/{prefix}1", name=f"{prefix}{n}"),
+               call("write_file", 10 + n, path=f"attempts/{prefix}{n}/ship.py", text=SCRIPT + f"# {prefix}{n}\n"),
                call("evaluate", n, script=f"attempts/{prefix}{n}/ship.py")] for n in (2, 3)]
     return Scripted(*turns, [call("done", summary="x")])
 
@@ -518,10 +520,16 @@ def test_a_models_reasoning_blocks_go_back_with_the_tool_results(proj):
                                "tool_calls": [call("list_dir", summary="x")]}
 
 
-def test_the_offered_tools_are_the_mcp_tools_minus_the_bound_project():
+def test_the_offered_tools_are_the_mcp_tools_minus_the_bound_project(monkeypatch):
+    monkeypatch.delenv(mcp_server.MAP_IMAGES_ENV, raising=False)
     plain = {t["function"]["name"]: t["function"] for t in agent.tool_schemas()}
     assert set(plain) == {"evaluate", "build", "preview", "paint", "read_file", "write_file", "edit_file", "list_dir",
-                          "view_image", "done", "copy_attempt", "search_file", "checkpoint"}
+                          "view_image", "done", "copy_attempt", "search_file", "checkpoint", "surface_maps",
+                          "materials"}
+    assert plain["materials"]["parameters"]["required"] == ["attempt", "review_file"]
+    # Image maps are a paid call: offered only when the person running mesh-jig names a provider.
+    monkeypatch.setenv(mcp_server.MAP_IMAGES_ENV, "gemini")
+    assert "surface_image" in {t["function"]["name"] for t in agent.tool_schemas()}
     assert "name" not in plain["evaluate"]["parameters"]["properties"]      # an attempt is named by its directory
     assert all("project" not in f["parameters"]["properties"] for f in plain.values())
     ev = plain["evaluate"]["parameters"]
@@ -626,7 +634,7 @@ def test_agent_default_uses_the_selected_models_advertised_output_capacity(capac
             {"id": "chosen/model", "top_provider": {"max_completion_tokens": capacity}},
         ]}).encode())
 
-    assert llm.agent_output_limit(backend, opener=metadata) == capacity
+    assert llm.agent_output_limit(backend, opener=metadata) == min(120_000, capacity)
     assert requests == [(llm.DEFAULT_URL + "/models", 10)]
 
 
@@ -637,7 +645,7 @@ def test_agent_explicit_output_cap_and_other_endpoints_need_no_catalog():
     router = llm.Backend("openrouter", llm.DEFAULT_URL, "m", "k")
     local = llm.Backend("local", "http://localhost:1234/v1", "m")
     assert llm.agent_output_limit(router, 8192, opener=forbidden) == 8192
-    assert llm.agent_output_limit(local, opener=forbidden) is None
+    assert llm.agent_output_limit(local, opener=forbidden) == 120_000
 
 
 @pytest.mark.parametrize("document", [b'{', b'{}', b'{"data":[]}',
@@ -645,13 +653,13 @@ def test_agent_explicit_output_cap_and_other_endpoints_need_no_catalog():
 def test_agent_output_capacity_missing_or_bad_metadata_keeps_endpoint_default(document):
     import io
     backend = llm.Backend("openrouter", llm.DEFAULT_URL, "m", "k")
-    assert llm.agent_output_limit(backend, opener=lambda *a, **kw: io.BytesIO(document)) is None
+    assert llm.agent_output_limit(backend, opener=lambda *a, **kw: io.BytesIO(document)) == 120_000
 
 
 def test_agent_output_capacity_network_failure_is_nonfatal():
     def offline(*args, **kwargs):
         raise OSError("offline")
-    assert llm.agent_output_limit(llm.Backend("openrouter", llm.DEFAULT_URL, "m", "k"), opener=offline) is None
+    assert llm.agent_output_limit(llm.Backend("openrouter", llm.DEFAULT_URL, "m", "k"), opener=offline) == 120_000
 
 
 def test_agent_command_sends_resolved_capacity_to_the_real_chat_payload(proj, monkeypatch):
@@ -686,3 +694,76 @@ def test_the_command_ends_by_saying_how_to_see_the_results(proj, capsys, monkeyp
     last = capsys.readouterr().out.strip().splitlines()[-1]
     where = f'"{proj.root}"' if " " in str(proj.root) else proj.root
     assert last.endswith(f"mesh-jig view {where} --open")
+@pytest.mark.parametrize("planned", [False, True])
+def test_numeric_cli_resume_reloads_the_context_and_keeps_completed_evaluation(proj, monkeypatch, planned):
+    def backend(**options):
+        return llm.Backend("local", "http://127.0.0.1:1234/v1", options["model"], None)
+
+    def chat_for(api, **options):
+        if api.model == "first":
+            replies = iter([
+                call("write_file", path="attempts/a01/ship.py", text=SCRIPT),
+                call("evaluate", script="attempts/a01/ship.py"),
+            ])
+
+            def stopped(messages, schemas):
+                try:
+                    tool = next(replies)
+                except StopIteration:
+                    raise KeyboardInterrupt from None
+                if planned and tool["function"]["name"] == "evaluate":
+                    out = next(path.parent.parent for path in (proj.root / "agent").glob("*/.mesh-jig-resume/state.json"))
+                    assert cli.main(["pause", str(out)]) == 0
+                return {"role": "assistant", "tool_calls": [tool]}, {"prompt_tokens": 5}
+            return stopped
+
+        def finish(messages, schemas):
+            assert "a01/ship.py" in json.dumps(messages)
+            assert any(message["role"] == "tool" for message in messages)
+            assert "data:image/" in json.dumps(messages)
+            return {"role": "assistant", "tool_calls": [call("done", summary="Use a01")]}, {"prompt_tokens": 7}
+        return finish
+
+    monkeypatch.setattr(llm, "resolve_backend", backend)
+    monkeypatch.setattr(agent, "chat_for", chat_for)
+    args = ["agent", str(proj.root), "--workflow", "numeric", "--attempts", "1", "--model", "first"]
+    if planned:
+        assert cli.main(args) == 0
+    else:
+        with pytest.raises(KeyboardInterrupt):
+            cli.main(args)
+    evaluation = proj.attempts_dir / "a01" / "eval.json"
+    before = evaluation.read_bytes()
+    out = next(path.parent.parent for path in (proj.root / "agent").glob("*/.mesh-jig-resume/state.json"))
+    assert cli.main(["resume", str(out), "--model", "second"]) == 0
+    report = json.loads((out / "report.json").read_text(encoding="utf-8"))
+    assert report["done"] and report["model"] == "second" and report["evaluations"] == 1
+    assert report["turns"] == 3 and report["prompt_tokens"] == 17
+    assert evaluation.read_bytes() == before
+
+
+def test_numeric_resume_counts_a_paid_turn_interrupted_after_the_evaluation(proj, tmp_path, monkeypatch):
+    run_dir = tmp_path / "metered"
+    original_call = agent.Tools.call
+
+    def interrupt_after_eval(session, name, args):
+        result = original_call(session, name, args)
+        if name == "evaluate":
+            raise KeyboardInterrupt
+        return result
+
+    monkeypatch.setattr(agent.Tools, "call", interrupt_after_eval)
+    scripted = Scripted([call("write_file", path="attempts/a01/ship.py", text=SCRIPT)],
+                        [call("evaluate", script="attempts/a01/ship.py")])
+    options = {"out": run_dir, "attempts": 1, "max_cost": .01}
+    with pytest.raises(KeyboardInterrupt):
+        agent.run(proj, scripted, **options)
+
+    def finish(messages, schemas):
+        assert "RESUME STATE" in messages[-1]["content"]
+        return {"role": "assistant", "tool_calls": [call("done", summary="Keep a01")]}, {"cost": .001}
+
+    result = agent.run(proj, finish, resume=True, **options)
+    assert result.done and result.evaluations == 1 and result.turns == 3
+    assert result.cost_usd == pytest.approx(.003)
+    assert proj.ledger.read_text().count("| a01 | ok |") == 1

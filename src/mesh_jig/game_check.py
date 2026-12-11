@@ -68,7 +68,13 @@ def gate(values, limit, direction='max'):
     """values: [(reading, time)]."""
     if not values:
         return {'value': None, 'limit': limit, 'direction': direction, 'passed': True, 'worst_time_s': None}
-    value, at = (max if direction == 'max' else min)(values, key=lambda v: (v[0], -v[1]))
+    lost = [t for v, t in values if not math.isfinite(v)]
+    if lost:
+        # A foot with no ground under it (off the terrain) has no distance to measure: the gate fails, and the
+        # report stays JSON, which has no infinity.
+        return {'value': None, 'limit': limit, 'direction': direction, 'passed': False, 'worst_time_s': gm.r(min(lost)),
+                'off_terrain': True}
+    value, at =(max if direction == 'max' else min)(values, key=lambda v: (v[0], -v[1]))
     passed = value <= limit if direction == 'max' else value >= limit
     return {'value': gm.r(value), 'limit': limit, 'direction': direction, 'passed': bool(passed), 'worst_time_s': gm.r(at)}
 
@@ -277,7 +283,9 @@ def check(package, scenario, trace, scenario_sha256=None):
                                        **worst.get('deepest', {})}
     passed = all(g['passed'] for g in gates.values())
     return {'version': 1, 'passed': passed, 'gates': gates, 'readings': readings,
-            'issues': [f'{k}: {g["value"]:.6g} at {g["worst_time_s"]} s, needs {g["direction"]} {g["limit"]:g}'
+            'issues': [f'{k}: no ground under a foot from {g["worst_time_s"]} s (it is off the terrain)'
+                       if g.get('off_terrain') else
+                       f'{k}: {g["value"]:.6g} at {g["worst_time_s"]} s, needs {g["direction"]} {g["limit"]:g}'
                        for k, g in gates.items() if not g['passed']],
             'runtime': trace['runtime'], 'hashes': hashes, 'frames': len(times)}
 

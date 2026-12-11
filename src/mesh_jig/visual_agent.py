@@ -9,9 +9,14 @@ from .gauntlet_sweep import Meter, estimate_cost
 
 
 def run(proj, backend, *, attempts=5, checks="none", max_turns=0, max_tokens=None,
-        max_cost=0, max_wall=0, effort=None, idle_s=900, log=print, review_effort=None, keep_better=False, cache="auto"):
+        max_cost=0, max_wall=0, effort=None, idle_s=900, log=print, review_effort=None, keep_better=False,
+        cache="auto", out=None, resume=False, materials=None, map_provider=None, material_rounds=3):
     """`review_effort`, when given, is the reviewer's own effort; the builder keeps `effort`. A reviewer call is the
-    one offered no tools."""
+    one offered no tools. `materials` ("code" or "image"), when given, adds the material stage (`material_agent`)
+    after modelling, on the build the comparisons kept or else the latest; "image" also offers an image model
+    (`map_provider`) for maps."""
+    if materials not in (None, "code", "image") or (materials == "image" and map_provider not in ("gemini", "openai")):
+        raise ValueError("materials is code or image; image needs a map provider (gemini or openai)")
     if attempts < 1 or max_turns < 0 or any(not math.isfinite(v) or v < 0 for v in (max_cost, max_wall)):
         raise ValueError("attempts must be positive; turn, spend and time limits must be finite and nonnegative")
     if max_tokens is not None and max_tokens < 1:
@@ -24,11 +29,12 @@ def run(proj, backend, *, attempts=5, checks="none", max_turns=0, max_tokens=Non
     if max_cost and not (native or reported):
         raise ValueError("a spend cap needs direct Anthropic Haiku/Sonnet/Opus 5.5 (reserved) or OpenRouter "
                          "(the cost it reports); pricing is not verified for this endpoint/model")
-    # the native models all write up to 128,000 tokens a reply; elsewhere the limit is the endpoint's own business
-    max_tokens = max_tokens or (anthropic_sweep.MAX_OUTPUT_TOKENS if native else gauntlet.MAX_TOKENS)
-    out = agent.run_dir(proj, backend.model)
-    out = out.with_name(out.name + "_visual_" + uuid.uuid4().hex[:8])
-    budget = anthropic_sweep.Budget(out / "budget.json", max_cost, backend.model) if max_cost and native else None
+    max_tokens = max_tokens or llm.DEFAULT_AGENT_MAX_TOKENS
+    if out is None:
+        out = agent.run_dir(proj, backend.model)
+        out = out.with_name(out.name + "_visual_" + uuid.uuid4().hex[:8])
+    budget = (anthropic_sweep.Budget(out / "budget.json", max_cost, backend.model, switch_model=resume)
+              if max_cost and native else None)
     def chat_at(level):
         if native:
             return anthropic_sweep.chat_for(backend, budget, "visual-agent", max_tokens=max_tokens,
@@ -41,11 +47,11 @@ def run(proj, backend, *, attempts=5, checks="none", max_turns=0, max_tokens=Non
 
         def chat(messages, tools, *rest):
             return (builder if tools else reviewer)(messages, tools, *rest)
-    meter = Meter(chat, out, backend.model,
+    meter = Meter(chat, out, backend.model, resume=resume, track_pending=bool(max_cost and reported),
                   price_fn=estimate_cost if native else reported_cost if reported else lambda usage, model: None,
                   cost_kind="reported" if reported else "estimated")
     # outside the meter, so a call the cap refuses is never made and never counted
-    capped = reported_cap(meter, max_cost) if max_cost and not native else meter
+    capped = reported_cap(meter, max_cost, meter.calls) if max_cost and not native else meter
     log(f"visual review: {backend.describe()}, {attempts} iterations, checks={checks}"
         + (f", reviewer effort {review_effort}" if review_effort else "")
         + (f", cost cap ${max_cost:.2f}" if max_cost else "") + f" -> {out}")
@@ -53,7 +59,18 @@ def run(proj, backend, *, attempts=5, checks="none", max_turns=0, max_tokens=Non
         log("Experimental: numeric checks are diagnostic inputs, not a visual quality verdict.")
     result = gauntlet.run(proj, capped, iterations=attempts, checks=checks, model=backend.model,
                           url=backend.url, max_tokens=max_tokens, out=out,
-                          max_total_turns=max_turns, max_wall=max_wall, log=log, keep_better=keep_better)
+                          max_total_turns=max_turns, max_wall=max_wall, log=log, keep_better=keep_better, resume=resume)
+    pick = result.get("kept") or result.get("latest")
+    if materials and result.get("done") and pick:
+        from . import glb, material_agent
+        log(f"material stage on {pick['name']} ({materials} maps)")
+        try:
+            result["materials"] = material_agent.run(
+                proj, capped, proj.attempts_dir / pick["name"] / "out" / glb.judged_glb(proj.spec),
+                proj.attempts_dir / f"{pick['name']}-material", rounds=material_rounds,
+                provider=map_provider if materials == "image" else None, log=log)
+        except gauntlet.BudgetStop as stop:
+            result["materials"] = {"error": str(stop)}
     account = meter.summary()
     result.update(effort=effort, review_effort=review_effort or effort, provider=backend.provider, cache=cache,
                   cached_tokens=account["cached_tokens"], cache_write_tokens=account["cache_write_tokens"],
@@ -63,6 +80,8 @@ def run(proj, backend, *, attempts=5, checks="none", max_turns=0, max_tokens=Non
                   cost_usd=account["estimated_usd"] if not account["unpriced_calls"] else None,
                   cost_kind=("unpriced" if account["unpriced_calls"] else "reported" if reported else "estimated"),
                   prompt_tokens=account["prompt_tokens"], completion_tokens=account["completion_tokens"])
+    if result["cost_usd"] is None:
+        result.update(llm.gpu_electricity_report(backend.model, backend.url, account["completion_tokens"]))
     if budget:
         budget.save()
         result["budget"] = {"limit_usd": max_cost, "charged_or_reserved_usd": budget.committed()}
@@ -79,11 +98,13 @@ def reported_cost(usage, model=None):
     return cost if cost > 0 else None
 
 
-def reported_cap(chat, max_cost):
+def reported_cap(chat, max_cost, previous=()):
     """Hold `max_cost` against the cost the endpoint reports with each reply, by the numeric loop's rule
     (`agent.over_cost`): no further call once the dearest call so far would no longer fit. A reply with no cost
     stops the run before the next call, as the cap can no longer be held."""
-    spent, dearest, unknown = 0.0, 0.0, False
+    costs = [reported_cost(event.get("usage") or {}) for event in previous]
+    known = [cost for cost in costs if cost is not None]
+    spent, dearest, unknown = sum(known), max(known, default=0.0), len(known) != len(costs)
 
     def capped(messages, tools, *rest):
         nonlocal spent, dearest, unknown

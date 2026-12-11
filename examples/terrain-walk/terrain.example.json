@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "rig": {
+    "fps": 24,
+    "rigid": true,
+    "max_influences": 1,
+    "clips": {"traverse": {"seconds": 4, "loop": false}}
+  },
+  "clip": "traverse",
+  "terrain": {
+    "x": [-0.8, 0.8],
+    "y": [-0.8, -0.2, 0.2, 0.6, 1.0, 1.4, 1.8, 2.2, 2.6, 3.0],
+    "heights": [[0,0], [0,0], [0.08,0.08], [0.08,0.08], [0.18,0.18], [0.18,0.18], [0.04,0.04], [0.04,0.04], [0.12,0.12], [0.12,0.12]]
+  },
+  "body": {"node": "body", "box": [[-0.3,-0.2,1.0],[0.3,0.2,1.5]]},
+  "contacts": {
+    "left": {
+      "region": {"node": "foot.L", "box": [[-0.4,-0.2,-0.001],[-0.1,0.2,0.001]]},
+      "stances": [[0,0.6],[1,1.6],[2,2.6],[3,3.6]]
+    },
+    "right": {
+      "region": {"node": "foot.R", "box": [[0.1,-0.2,-0.001],[0.4,0.2,0.001]]},
+      "stances": [[0,0.1],[0.5,1.1],[1.5,2.1],[2.5,3.1],[3.5,4]]
+    }
+  },
+  "route": [[0,0,0],[4,0,2]],
+  "sampling": {"hz": 48, "surface_divisions": 3},
+  "criteria": {
+    "penetration_mm_max": 2,
+    "stance_gap_mm_max": 25,
+    "slip_mm_max": 3,
+    "path_error_mm_max": 10,
+    "support_fraction_min": 0.99,
+    "swing_clearance_mm_min": 100
+  }
+}

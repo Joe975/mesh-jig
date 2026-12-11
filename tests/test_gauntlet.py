@@ -51,6 +51,41 @@ def test_completed_builder_reasoning_blocks_return_unchanged_with_tool_results(s
     assert result['done'] and turns==2
 
 
+def test_gauntlet_resumes_first_at_builder_then_at_reviewer(seed):
+    path = "attempts/a01/model.py"
+    messages_seen = []
+
+    def interrupted_builder(messages, schemas):
+        if messages_seen:
+            raise KeyboardInterrupt
+        messages_seen.extend(messages)
+        return tool("write_file", path=path, text="def build(): pass"), {}
+
+    with pytest.raises(KeyboardInterrupt):
+        gauntlet.run(seed, interrupted_builder, iterations=1, evaluate_fn=fake_eval)
+
+    def interrupted_reviewer(messages, schemas):
+        if not schemas:
+            raise KeyboardInterrupt
+        assert any(message["role"] == "tool" for message in messages)
+        assert any(part["type"] == "image_url" for part in messages[1]["content"])
+        return tool("submit"), {}
+
+    with pytest.raises(KeyboardInterrupt):
+        gauntlet.run(seed, interrupted_reviewer, iterations=1, evaluate_fn=fake_eval, resume=True)
+
+    def review_only(messages, schemas):
+        assert not schemas
+        assert len(messages) == 2
+        return {"role": "assistant", "content": "Keep the green tail."}, {}
+
+    result = gauntlet.run(seed, review_only, iterations=1, resume=True, model="another-model")
+    assert result["done"] and result["model"] == "another-model"
+    assert result["evaluations"] == 1 and result["turns"] == 2
+    assert (seed.attempts_dir / "a01" / "review.md").read_text().strip() == "Keep the green tail."
+    assert seed.ledger.read_text().count("| a01 | ok |") == 1
+
+
 def test_exactly_ten_rounds_feedback_reaches_next_implementor_but_reviewer_is_fresh(seed):
     impl_round, reviewed, writing = 0, 0, False
 
@@ -443,7 +478,7 @@ def test_comparison_identical_fresh_seeds_and_same_model_budget(seed, tmp_path):
     out = tmp_path / "pair"
     result = gauntlet.comparison(seed, out, object(), gauntlet_fn=gauntlet_fn, control_fn=control_fn)
     assert result["status"] == "complete"
-    assert result["max_tokens"] == 65536
+    assert result["max_tokens"] == 120_000
     assert result["max_turns_per_iteration"] == 24
     assert seen == [(gauntlet.MODEL, 10)] * 2
     for relative, digest in result["seed_sha256"].items():
@@ -461,6 +496,29 @@ def test_comparison_records_arm_failure_without_losing_control(seed, tmp_path):
     assert result["status"] == "incomplete"
     assert result["arms"]["gauntlet"]["error"] == "API unavailable"
     assert result["arms"]["mesh-jig"]["evaluations"] == 10
+
+
+def test_comparison_resume_only_reopens_the_incomplete_arm(seed, tmp_path):
+    out = tmp_path / "pair"
+
+    def stopped(proj, chat, **options):
+        saved = agent.run_checkpoint.Checkpoint(proj.root / "gauntlet", "visual", proj.root, resume=False, settings={})
+        saved.save(turn=3)
+        raise RuntimeError("interrupted")
+
+    def finished(proj, chat, **options):
+        assert options["resume"] is True
+        return {"done": True, "iterations_completed": 1}
+
+    def no_second_control(*args, **options):
+        pytest.fail("the completed control should not run again")
+
+    first = gauntlet.comparison(seed, out, None, iterations=1, gauntlet_fn=stopped,
+                                control_fn=lambda *a, **kw: agent.Report(evaluations=1))
+    assert first["status"] == "incomplete"
+    second = gauntlet.comparison(seed, out, None, iterations=1, gauntlet_fn=finished,
+                                 control_fn=no_second_control, resume=True)
+    assert second["status"] == "complete"
 
 
 def test_backend_uses_only_anthropic_key(monkeypatch):

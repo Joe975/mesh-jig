@@ -68,14 +68,15 @@ def test_sweep_clones_identical_seeds_routes_arms_and_keeps_partial_results(tmp_
             assert label in gauntlet_sweep.ARMS
             # the native transport gets the model's whole reply: at 65,536 a visual run's fourth round ended on a
             # write cut at the cap
-            assert kwargs["max_tokens"] == anthropic_sweep.MAX_OUTPUT_TOKENS == 128_000
+            assert kwargs["max_tokens"] == 120_000
+            assert anthropic_sweep.MAX_OUTPUT_TOKENS == 128_000
             return lambda *a: ({"content": "ok"}, {"prompt_tokens": 10, "completion_tokens": 5})
         monkeypatch.setattr(anthropic_sweep, "chat_for", native_chat_for)
         def wrong_transport(*a, **kw):
             pytest.fail("Opus high must use the native transport")
         monkeypatch.setattr(agent, "chat_for", wrong_transport)
 
-    cap = 128_000 if model == "claude-opus-5-5" else gauntlet_sweep.gauntlet.MAX_TOKENS
+    cap = 120_000
 
     def fake_run(proj, chat, **kwargs):
         assert kwargs["model"] == model

@@ -100,6 +100,34 @@ def test_completed_rig_reasoning_blocks_return_unchanged_with_tool_results(root)
     assert rep['done'] and rep['final']=='a01'
 
 
+@pytest.mark.parametrize("reviewer", [False, True])
+def test_rig_resume_continues_with_build_and_saved_context(root, reviewer):
+    options = {"builds": 1, "out": root / "agent" / "run", "reviewer": reviewer}
+    replies = iter([tool("write_file", path="attempts/a01/rig.py", text=walk()), tool("build", script="attempts/a01/rig.py")])
+
+    def interrupted(messages, schemas):
+        try:
+            return next(replies), {}
+        except StopIteration:
+            raise KeyboardInterrupt from None
+
+    with pytest.raises(KeyboardInterrupt):
+        rig_agent.run(root, interrupted, model="old", **options)
+
+    def finish(messages, schemas):
+        if not schemas:
+            assert reviewer
+            return {"role": "assistant", "content": "Keep the gait."}, {}
+        assert "BUILT AND IN CONTRACT" in last_tool_text(messages)
+        assert ("Keep the gait." in last_tool_text(messages)) == reviewer
+        return tool("done", best="a01", summary="walks"), {}
+
+    report = rig_agent.run(root, finish, model="new", resume=True, **options)
+    assert report["done"] and report["builds"] == 1 and report["turns"] == 3
+    assert report["final"] == "a01"
+    assert report["reviews"] == int(reviewer)
+
+
 def test_a_run_from_a_failed_build_to_a_delivered_rig(root):
     seen = []
     chat = scripted([
@@ -314,9 +342,9 @@ def test_a_run_the_harness_breaks_still_delivers_its_last_build(root):
 
 
 @pytest.mark.parametrize("model,url,asked,given", [
-    ("claude-haiku-5-5", "https://api.anthropic.com/v1", None, 128_000),
+    ("claude-haiku-5-5", "https://api.anthropic.com/v1", None, 120_000),
     ("claude-haiku-5-5", "https://api.anthropic.com/v1", 40000, 40000),
-    ("local", "http://localhost:1234/v1", None, 65536),
+    ("local", "http://localhost:1234/v1", None, 120_000),
 ])
 def test_a_native_rig_run_gets_the_models_whole_reply_unless_a_cap_is_asked_for(root, monkeypatch, model, url, asked, given):
     """Thinking and the reply share the cap: at 65,536 three Haiku rig replies were all thinking, and a visual run

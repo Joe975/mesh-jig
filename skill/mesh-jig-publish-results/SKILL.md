@@ -28,12 +28,12 @@ user-directed manual seam repairs and keep the original benchmark outputs and me
 
 For every model listed in the gallery that used video to author an animation, publish a reviewed GIF and still poster under its viewer. Map the selected model and actual clip label to the take used. Reuse a sealed reference across models only when their run records confirm the same input. Manual selection, All animations and each comparison viewer follow their own active clip. Omit the panel for unmapped clips and models outside the gallery. Keep source videos and run records private.
 
-Keep the reference site visual-first and concise: each section heading leads **directly to its sheet**, and the
-explorer is the sheet's **immediate next element**. No introductory blurb, cohort report, score table, warning list
-or other block goes before the sheet or between sheet and viewer. Put aggregate metrics, cohort comparisons and
-section provenance in closed-by-default **Scores and build context** below the viewer. Keep selected-model metrics
-and model-specific warnings visible in the caption; preserve every example and its limitations. The page intro
-stays under 35 words. Adding results is not a reason to add another visible explanation.
+Each section opens with the heading, then the reference sheet. By default, the explorer is the sheet's immediate next element.
+One short `sheet_link` to the subject's companion demo may sit between them, as with the horse meadow and cyborg gym.
+Put result-specific playback links (`result_link`) below the explorer. Keep selected-model metrics and
+warnings visible in its caption, with aggregate scores and provenance in collapsed context below.
+
+Keep the page introduction under 35 words.
 
 Keep Joe's page decisions listed in the private guide's "Page rules from Joe's notes" (`docs/REFERENCE_SITE.md`):
 the two top-three leaderboards, best-result and three-quarter defaults, the Contract and Cost lines, one-line
@@ -44,9 +44,13 @@ Start from the latest authoritative source and fetched public commit. Check leas
 worktrees and preserve all current selections, GLBs, framing, clip labels, links, comparison and GIF controls.
 Change the generator and regenerate the page: a shortened data note, CSS hiding rule or generated-HTML-only edit
 cannot enforce this invariant. Run source regression tests with a long-note fixture, public checks for every section,
-browser checks at desktop/mobile sizes and the privacy/pre-push guards. Review the narrow diff, publish only when
-authorized, then verify the exact remote commit, Pages deployment and live layout. Keep private tools/docs and raw
-artifacts out of the public inventory. In the private source checkout, `docs/REFERENCE_SITE.md` has the build commands.
+browser checks at desktop/mobile sizes and the privacy/pre-push guards. In the browser, open any changed links and
+verify the intended subject, model and clip. Check that the embedded reference follows the active clip when one
+is available. Review the narrow diff, publish only when authorized, then verify the exact remote commit,
+Pages deployment and live layout. Keep private tools/docs and raw artifacts out of the public inventory.
+In the private source checkout, the "How" section of `docs/REFERENCE_SITE.md` is the whole procedure for
+publishing runs: `tools/site/publish.py add`, `build`, `check` and `ship` (or `dry-run`), with each run's facts
+read from its `publish.json` record. Read that section and the page rules beside it; nothing else is needed.
 
 ## Selected result packages
 

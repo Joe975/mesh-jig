@@ -174,7 +174,7 @@ def template(name: str, length_m: float, sheet_file: str = "", sheet_size: tuple
         if not height_m > 0:
             raise ValueError("--height must be a positive number of metres")
         data = {
-            "name": name, "brief": "brief.md", "refs": "refs", "palette": {},
+            "name": name, "brief": "brief.md", "refs": "refs", "palette": {}, "material_review": [],
             "model": {"script": "model.py", "glb": f"{name}.glb", "join": False, "height_m": height_m,
                       "height_tolerance": 0.05, "stage_scale": round(1 / height_m, 6), "max_triangles": 10000,
                       "min_triangles": 100, "single_mesh": False, **PAINTED,
@@ -190,6 +190,7 @@ def template(name: str, length_m: float, sheet_file: str = "", sheet_size: tuple
         "name": name,
         "brief": "brief.md",
         "refs": "refs",
+        "material_review": [],
         "palette": {},
         "model": {"script": "model.py", "glb": f"{name}.glb", "join": True, "length_m": length_m,
                   "length_tolerance": 0.05, "forward": "-Z", "max_triangles": 1500, "min_triangles": 100,
@@ -204,15 +205,15 @@ def template(name: str, length_m: float, sheet_file: str = "", sheet_size: tuple
 
 
 def init(root: str | Path, *, name: str = "", length_m: float = 1.0, sheet: str | Path | None = None,
-         height_m: float | None = None, face_capabilities: dict | None = None,
-         open_ended=False, colour=None, max_triangles=None, target=None) -> list[Path]:
+         height_m: float | None = None,
+         open_ended=False, colour=None, max_triangles=None, target=None, face_capabilities: dict | None = None) -> list[Path]:
     """Write jig.json, brief.md and refs/ into `root` (created). Refuses to overwrite a jig.json. With `sheet`, the
     image is copied in and a `sheet` block with one full-frame box per view is written for you to tighten."""
-    from . import production
-    production.check_values({k: v for k, v in (("colour", colour), ("max_triangles", max_triangles)) if v is not None})
     if face_capabilities is not None:
         from . import face_capability
         face_capabilities = face_capability.contract(face_capabilities)
+    from . import production
+    production.check_values({k: v for k, v in (("colour", colour), ("max_triangles", max_triangles)) if v is not None})
     root = Path(root)
     jig = root / JIG_FILE
     if jig.exists():
@@ -230,6 +231,8 @@ def init(root: str | Path, *, name: str = "", length_m: float = 1.0, sheet: str 
         size = Image.open(root / sheet_file).size
         written.append(root / sheet_file)
     data = template(name, length_m, sheet_file, size, height_m)
+    if face_capabilities is not None:
+        data["face_capabilities"] = face_capabilities
     if open_ended or any(v is not None for v in (colour, max_triangles, target)):
         model = data["model"]
         for key in (*PAINTED, "max_triangles", "min_triangles"):
@@ -239,9 +242,6 @@ def init(root: str | Path, *, name: str = "", length_m: float = 1.0, sheet: str 
             model["max_triangles"] = max_triangles
         if target:
             data["target"] = target
-    data["material_review"] = []
-    if face_capabilities is not None:
-        data["face_capabilities"] = face_capabilities
     jig.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     written.append(jig)
     brief = root / "brief.md"

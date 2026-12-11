@@ -39,8 +39,22 @@ def find_godot(env=os.environ) -> str | None:
     """The Godot to run: $MESH_JIG_GODOT, else `godot` or `godot4` on PATH. On Windows name the console build."""
     named = env.get(GODOT_ENV)
     if named:
-        return named
+        return godot_in(named) or named
     return shutil.which('godot') or shutil.which('godot4')
+
+
+def godot_in(path) -> str | None:
+    """`path` itself when it is a file; when it is a directory (Windows unzips Godot into a folder named like the
+    exe), the Godot inside it, the console build first; None when there is none."""
+    path = Path(path)
+    if path.is_file():
+        return str(path)
+    if not path.is_dir():
+        return None
+    found = sorted(p for p in path.iterdir() if p.is_file() and p.name.lower().startswith('godot')
+                   and (p.suffix.lower() == '.exe' or not p.suffix or p.suffix.lower().startswith('.x86')))
+    console = [p for p in found if '_console' in p.name.lower()]
+    return str((console or found)[0]) if found else None
 
 
 def addon_files() -> list[Path]:

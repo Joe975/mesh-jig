@@ -95,7 +95,8 @@ def test_the_server_registers_every_tool_and_returns_images_as_content(proj):
     server = mcp_server.serve()
     tools = asyncio.run(server.list_tools())
     listed = {t.name: t for t in getattr(tools, "tools", tools)}
-    assert set(listed) == {"brief", "evaluate", "build", "preview", "paint", "judge", "checkpoint", "choose_production"}
+    assert set(listed) == {"brief", "evaluate", "build", "preview", "paint", "judge", "choose_production", "checkpoint",
+                           "surface_maps", "materials"}
     choice = listed["choose_production"]
     choice_schema = getattr(choice, "input_schema", None) or choice.inputSchema
     assert set(choice_schema["required"]) == {"project", "reason"}
@@ -109,3 +110,20 @@ def test_the_server_registers_every_tool_and_returns_images_as_content(proj):
     missing = asyncio.run(server.call_tool("brief", {"project": str(proj.root / "nope")}))
     missing = getattr(missing, "content", None) or (missing[0] if isinstance(missing, tuple) else missing)
     assert "mesh-jig init" in missing[0].text
+
+
+def test_surface_maps_tool_writes_maps_beside_the_script_and_shows_the_sheet(proj):
+    attempt = proj.root / "attempts" / "a01"
+    attempt.mkdir(parents=True)
+    script = attempt / "maps.py"
+    script.write_text("import numpy as np\nSURFACES = {'wool': 12}\n"
+                      "def surface(name, u, v):\n    return {'height': 0.1 * np.sin(2 * np.pi * 8 * u)}\n")
+    reply = mcp_server.surface_maps(str(proj.root), str(script))
+    assert (attempt / "textures" / "wool-normal.png").is_file() and (attempt / "textures" / "wool-orm.png").is_file()
+    assert "tile" in texts(reply) and len(pictures(reply)) == 1
+
+
+def test_image_maps_are_refused_unless_a_provider_is_named(proj, monkeypatch):
+    monkeypatch.delenv(mcp_server.MAP_IMAGES_ENV, raising=False)
+    reply = mcp_server.guarded(mcp_server.surface_image)(str(proj.root), "wool", "teal twill", 12.0)
+    assert mcp_server.MAP_IMAGES_ENV in texts(reply)

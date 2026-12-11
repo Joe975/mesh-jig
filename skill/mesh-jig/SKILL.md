@@ -32,6 +32,8 @@ a denied command is not a sign that the next one will be.
    table when the project has one, the colour zone maps, and how this project is measured. Open every reference
    view it lists. The brief is long: run it on its own, not beside `doctor` or a `cat`, and if your shell tool cuts
    long output, save it to a file in the project and read that.
+   When the project has a motion brief, shape the parts named there from the first attempt. Review and save the specified
+   pose previews of the selected mesh before freezing it for rigging.
 3. Write `<project>/attempts/<name>/model.py`. One idea per attempt, named for what it changes. Never edit an old
    attempt, so the ledger stays true: start each new one with `mesh-jig new <project> <name> --from <attempt>`,
    which copies the script (and any atlas plan) into `attempts/<name>/`, then read and change the copy. The first
@@ -47,7 +49,8 @@ a denied command is not a sign that the next one will be.
    step missed).
 5. `mesh-jig eval <project> --script <project>/attempts/<name>/model.py --note "<what you changed>"` on every
    completed candidate, including numeric regressions. Repair failed hard build/contract checks. Preserve every
-   evaluated attempt and its ledger entry.
+   evaluated attempt and its ledger entry. `eval` refuses a script byte for byte the same as one already measured
+   and records nothing: when it says so, your edit did not reach the file.
 6. Read the output, all of it: do not cut it with `head`, `tail` or `grep`. Its first lines are the verdict (the
    numbers, each gate that FAILED and what it needed, where the attempt stands against your best one and which
    views moved); the views, the colours and every row of the outline table follow. Open the `*_vs_reference.png`
@@ -68,6 +71,10 @@ a denied command is not a sign that the next one will be.
    separate reviewer (a subagent that has seen nothing of your work) with that text and those pictures and
    nothing else; when you cannot start one, review from the same text yourself and label it self-review at the
    top. Save the critique in the attempt's `review.md`: up to five concrete fixes and features to preserve.
+   If the reviewer runs in the background, wait for its `review.md` inside one command (an `until` loop that
+   sleeps until the file exists). Never end your turn to wait: a run that ends its turn loses its cost record and
+   may not be resumed. Reviewers misread distances and angles often, so check one against the outline table, the
+   ruled pictures or the GLB before you act on it.
    Fix the largest visible mismatch first and go to 3. Do not restart the model without a structural reason.
 
 Start with a baseline that gets the overall proportions right. Use five evaluated attempts unless the user
@@ -151,19 +158,6 @@ command running, or there is nobody to answer, put the command in the report for
 - Faces outward (`bmesh.ops.recalc_face_normals`), no zero-area faces.
 - `Vector((x, y, z))` takes one sequence. bmesh ops that delete or rebuild geometry invalidate faces you held.
 
-## Production choices
-
-For an open-ended evaluation, start with `init --open-ended`. Keep the reference
-and scoring criteria fixed. Read the production choices in the brief. Before
-building, fill only pending choices with `choose_production` (CLI:
-`choose-production`). Name the hardest marking at the intended scale and the
-reason for the budget. Compare actual exported costs alongside visual quality.
-At final handoff, check the selected surface treatment with `mesh-jig materials`.
-If the finish changed, inspect a matched before/after at delivery scale and
-record the visible difference. Measure the actual handoff GLB with
-`mesh-jig ready PROJECT FINISHED.glb --json`.
-See [production choices](../../docs/JIG.md#production-choices).
-
 ## Textured contracts
 
 A new project's default. When the brief says YOUR SCRIPT PAINTS THE TEXTURE there is no plan and no `--paint`:
@@ -172,6 +166,18 @@ on each object's surface and returns a colour for each, from the `PALETTE` globa
 coordinates `build()` made each part from (along, around, chord, span), with normals as soft weights only, as the
 brief says. Author no UVs and no materials. A preview shows the painted model, so look at the paint as often as
 at the shape.
+
+After base colour, complete the material review in new contracts. Look at each
+important surface in the reference at delivery scale. Record the cue, chosen
+channels and visual check in `jig.json` (`material_review`). A flat finish can
+use one entry with empty channels. Run `mesh-jig materials PROJECT BASE.glb
+--out FINISHED.glb` or check an externally finished export with `mesh-jig
+materials PROJECT FINISHED.glb`. Compare the base and finished exports under
+the same moving light before handing the selected GLB to rigging. Make seamless
+normal and ORM maps with `mesh-jig maps PROJECT --script maps.py` (numpy, no key
+needed), or with an image model if the user has one. Bind them with `tile` and
+`normal_strength`, and judge the finish with `mesh-jig material-look BASE.glb
+FINISHED.glb --out DIR`. See [the material contract](../../docs/JIG.md#material-review).
 
 When the brief says TEXTURED CONTRACT without that: write `atlas_plan.json` beside the script, add
 `--paint <that file>` to `eval`, and author a UV layer in the script that maps each face onto the region painted
@@ -210,6 +216,10 @@ where a part of the reference sits in the numbers your script writes. Run
 colours, and write `brief.md`: one bullet per part a viewer would name, with where it sits and its colour.
 `docs/JIG.md` in the mesh-jig repo documents every field, and its Reference views section lists what a view has
 to be for the measures to read it.
+
+If the asset will be animated, add the planned rig contract and a geometry brief to the project before the first build.
+Set `motion_brief` in `jig.json` to include both in the modelling brief. See the
+[animation inputs](../../docs/JIG.md#animation-inputs-for-the-modeller).
 
 `init` writes a craft's contract: a nose, a length and the four default cameras. For anything upright (a
 character, a mech, a figure) give `init --height <metres>` instead of `--length`: it writes a standing contract with
@@ -286,3 +296,16 @@ Each build returns numeric checks and temporal renders of the solved skin on ter
 the two-angle strips and call `review` with clip/time/limb observations before another build or delivery.
 A visual improvement cannot waive failed numeric gates. These are CPU reference scenes; inspect the final
 browser/game separately, especially its obstacles, landing and repeat boundaries.
+
+## Production choices
+
+For an open-ended evaluation, start with `init --open-ended`. Keep the reference
+and scoring criteria fixed. Read the production choices in the brief. Before
+building, fill only pending choices with `choose_production` (CLI:
+`choose-production`). Name the hardest marking at the intended scale and the
+reason for the budget. Compare actual exported costs alongside visual quality.
+At final handoff, check the selected surface treatment with `mesh-jig materials`.
+If the finish changed, inspect a matched before/after at delivery scale and
+record the visible difference. Measure the actual handoff GLB with
+`mesh-jig ready PROJECT FINISHED.glb --json`.
+See [production choices](../../docs/JIG.md#production-choices).

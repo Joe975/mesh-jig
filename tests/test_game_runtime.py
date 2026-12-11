@@ -302,3 +302,31 @@ def test_a_clock_a_nanosecond_off_gives_the_same_gate_values(biped, kind):
         for other in (reports[0], reports[2]):
             if g['value'] is not None:
                 assert abs(other[gate]['value']-g['value']) <= max(.01*abs(g['value']), 1e-4), (gate, g, other[gate])
+
+
+def test_limb_target_pole_rotation_and_pull_body(biped):
+    """Extended set_limb_target: dynamic pole steers the knee, rotation aligns the tip, and pull_body shifts the body
+    joint so a slightly out-of-reach hold (vaulting/climbing) is reached without stretching the limb."""
+    pkg, runtime = biped
+    quat_90y = [0.0, math.sin(math.pi/4), 0.0, math.cos(math.pi/4)]
+    hip_rest = np.array([j['rest_position'] for j in runtime['skeleton']['joints'] if j['name'] == 'thigh.L'][0])
+    reach = sum(next(l for l in runtime['limbs'] if l['name'] == 'leg.L')['segment_lengths_m'])
+    # 12 cm beyond rest leg reach downward/forward, with outward +X pole and 90-deg tip yaw
+    target = (hip_rest+np.array([0.0, -(reach*0.75), -(reach*0.75)])).tolist()
+    events = [{'time': 0.0, 'type': 'set_ground_enabled', 'enabled': False},
+              {'time': 0.05, 'type': 'set_limb_target', 'name': 'leg.L', 'point': target, 'weight': 1.0,
+               'rotation': quat_90y, 'pole': [-1.0, 0.0, 0.0], 'pull_body': True}]
+    spec = K.limits(K.still(0.3, events=events), runtime, joint_speed_mps_max=40.0, settle_s=0.1)
+    trace, report = play(pkg, spec)
+    assert report['gates']['stretch_mm']['value'] < 0.01
+    assert report['gates']['limb_target_error_mm']['value'] < 1.0
+    last = trace['frames'][-1]['joints']
+    idx = {n: i for i, n in enumerate(trace['joints'])}
+    hip = game_scenario.matrix(last[idx['thigh.L']])[:3, 3]
+    knee = game_scenario.matrix(last[idx['shin.L']])[:3, 3]
+    foot = game_scenario.matrix(last[idx['foot.L']])
+    body_pos = game_scenario.matrix(last[idx['hips']])[:3, 3]
+    body_rest = np.array([j['rest_position'] for j in runtime['skeleton']['joints'] if j['name'] == 'hips'][0])
+    assert knee[0] < hip[0]-0.03                                     # -X pole pulled the knee left, not forward
+    assert np.linalg.norm(body_pos-body_rest) > 0.04                 # pull_body shifted hips toward the hold
+    assert np.allclose(foot[:3, :3], game_scenario.quat_matrix(quat_90y), atol=1e-4)

@@ -46,8 +46,23 @@ func set_aim(name: String, point) -> void:
 	aim_targets[name] = point
 
 
-func set_limb_target(name: String, point, weight: float = 1.0) -> void:
-	limb_targets[name] = null if point == null else [point, float(weight)]
+func set_limb_target(name: String, point, weight: float = 1.0, rotation = null, pole = null, pull_body: bool = false) -> void:
+	if point == null:
+		limb_targets[name] = null
+		return
+	var rot = null
+	if rotation is Basis:
+		rot = rotation
+	elif rotation is Quaternion:
+		rot = Basis(rotation.normalized())
+	elif rotation is Array and rotation.size() == 4:
+		rot = Basis(Quaternion(rotation[0], rotation[1], rotation[2], rotation[3]).normalized())
+	var pol = null
+	if pole is Vector3:
+		pol = pole
+	elif pole is Array and pole.size() == 3:
+		pol = Vector3(pole[0], pole[1], pole[2])
+	limb_targets[name] = [point, float(weight), rot, pol, bool(pull_body)]
 
 
 func set_ground_enabled(enabled: bool) -> void:
@@ -66,13 +81,57 @@ func step(dt: float, root: Transform3D, ground: Callable) -> Array[Transform3D]:
 	adapt(world, root, r[1], ground, dt)
 	for a in spec["aims"]:                  # aims before limb targets: an aim's chain may carry a limb
 		aim(world, root, a, dt)
+	pull_body_for_targets(world)
 	for limb in spec["limbs"]:
 		var target = limb_targets.get(limb["name"])
 		if target != null and target[1] > 0:
-			var tip := world[body.index[limb["joints"][-1]]].origin
-			solve(world, root, limb, tip + target[1] * (target[0] - tip))
+			var pt: Vector3 = target[0]
+			var w: float = target[1]
+			var rot = target[2]
+			var pol = target[3]
+			var tip_i: int = body.index[limb["joints"][-1]]
+			var tip := world[tip_i].origin
+			solve(world, root, limb, tip + w * (pt - tip), pol)
+			if rot != null:
+				rotate(world, tip_i, slerp(Basis.IDENTITY, rot * world[tip_i].basis.transposed(), w), world[tip_i].origin)
 	first = false
 	return world
+
+
+## Translate the body joint just enough so weight-bearing limb targets (pull_body=true) stay within reach.
+func pull_body_for_targets(world: Array[Transform3D]) -> void:
+	var body_spec = spec.get("body")
+	if body_spec == null or not (body_spec is Dictionary):
+		return
+	var needs: Array[Vector3] = []
+	for limb in spec["limbs"]:
+		var target = limb_targets.get(limb["name"])
+		if target == null or target[1] <= 0 or not bool(target[4]):
+			continue
+		var pt: Vector3 = target[0]
+		var w: float = target[1]
+		var hip := world[body.index[limb["joints"][0]]].origin
+		var tip := world[body.index[limb["joints"][-1]]].origin
+		var goal := tip + w * (pt - tip)
+		var r := reach(limb)
+		var d := goal - hip
+		var dist := d.length()
+		if dist > r and dist > 1e-9:
+			needs.append(d * (1.0 - r / dist))
+	if needs.is_empty():
+		return
+	var pull := Vector3.ZERO
+	for n in needs:
+		pull += n
+	pull /= float(needs.size())
+	var g = spec.get("ground")
+	var max_pull := 0.35
+	if g is Dictionary:
+		max_pull = maxf(max_pull, maxf(float(g["drop_m_max"]), float(g["rise_m_max"])))
+	var length := pull.length()
+	if length > max_pull:
+		pull *= max_pull / length
+	translate(world, body.index[body_spec["joint"]], pull)
 
 
 ## 2. A joint's world matrix: the root's world matrix times its model-space matrix. Both are glTF axes, which are
@@ -468,9 +527,9 @@ func rotate(world: Array[Transform3D], i: int, r: Basis, pivot: Vector3) -> void
 
 
 # 3, 4. solvers ---------------------------------------------------------------------------------------------------
-func solve(world: Array[Transform3D], root: Transform3D, limb: Dictionary, target: Vector3) -> void:
+func solve(world: Array[Transform3D], root: Transform3D, limb: Dictionary, target: Vector3, pole_override = null) -> void:
 	if limb["solver"] == "two_bone":
-		two_bone(world, root, limb, target)
+		two_bone(world, root, limb, target, pole_override)
 	elif limb["solver"] == "chain":
 		chain(world, limb, target)
 
@@ -481,7 +540,7 @@ static func _reach_at(l1: float, l2: float, angle: float) -> float:
 
 ## Analytic: the knee in the plane of hip, target and pole; the reach clamped so the knee's inner angle stays within
 ## bend_degrees. Each bone is turned by the shortest rotation onto its new direction.
-func two_bone(world: Array[Transform3D], root: Transform3D, limb: Dictionary, target: Vector3) -> void:
+func two_bone(world: Array[Transform3D], root: Transform3D, limb: Dictionary, target: Vector3, pole_override = null) -> void:
 	var a: int = body.index[limb["joints"][0]]
 	var b: int = body.index[limb["joints"][1]]
 	var c: int = body.index[limb["joints"][2]]
@@ -495,11 +554,15 @@ func two_bone(world: Array[Transform3D], root: Transform3D, limb: Dictionary, ta
 	var d := target - pa
 	var r := clampf(d.length(), _reach_at(l1, l2, lo), minf(_reach_at(l1, l2, hi), REACH * (l1 + l2)))
 	var direction := unit(d) if d.length() > 1e-9 else unit(pc - pa)
-	var pv: Array = limb["pole"]
-	var pole := root.basis * Vector3(pv[0], pv[1], pv[2])
-	var side := pole - direction * pole.dot(direction)
+	var pole: Vector3
+	if pole_override is Vector3 and pole_override.length() > 1e-9:
+		pole = unit(pole_override)
+	else:
+		var pv: Array = limb["pole"]
+		pole = root.basis * Vector3(pv[0], pv[1], pv[2])
+	var side := pole - direction * _dot(pole, direction)
 	if side.length() < 1e-6:                          # pole along the leg: keep the knee where it is
-		side = (pb - pa) - direction * (pb - pa).dot(direction)
+		side = (pb - pa) - direction * _dot(pb - pa, direction)
 	var cos_a := clampf((l1 * l1 + r * r - l2 * l2) / (2 * l1 * r), -1.0, 1.0)
 	var knee := pa + direction * l1 * cos_a + unit(side) * l1 * sqrt(1 - cos_a * cos_a)
 	rotate(world, a, rotation_between(pb - pa, knee - pa), pa)

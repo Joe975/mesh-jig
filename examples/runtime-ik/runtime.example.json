@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "scene": null,
+  "plane_height": 0,
+  "rig": {
+    "upper_m": 0.47,
+    "lower_m": 0.47,
+    "hip_width_m": 0.46,
+    "hip_height_m": 0.8,
+    "sole_width_m": 0.18,
+    "sole_length_m": 0.24,
+    "ankle_height_m": 0.09,
+    "limb_radius_m": 0.03,
+    "knee_deg": [
+      25,
+      175
+    ]
+  },
+  "gait": {
+    "stride_m": 0.4,
+    "stance_fraction": 0.6,
+    "lift_m": 0.15,
+    "turn_rate_rps": 0.8
+  },
+  "fuel": 30000,
+  "grace_s": 0.25,
+  "recovery_hold_s": 0.05,
+  "limits": {
+    "route_error_mm_max": 10,
+    "heading_error_deg_max": 3,
+    "target_error_mm_max": 12,
+    "contact_gap_mm_max": 30,
+    "slip_mm_max": 2,
+    "penetration_mm_max": 3,
+    "transient_penetration_mm_max": 100,
+    "reach_error_mm_max": 2,
+    "segment_error_mm_max": 0.1,
+    "knee_violation_deg_max": 0.1,
+    "pole_error_deg_max": 3,
+    "foot_speed_mps_max": 3,
+    "joint_speed_mps_max": 5,
+    "recovery_s_max": 0.25,
+    "operations_max": 15000,
+    "support_fraction_min": 0.99
+  },
+  "cases": [
+    {
+      "name": "steady",
+      "seconds": 5,
+      "dt": [
+        0.016666666666666666
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "heading": 0,
+      "speed": 0.24,
+      "events": []
+    },
+    {
+      "name": "raised_turn",
+      "seconds": 5,
+      "dt": [
+        0.016666666666666666
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "heading": 0,
+      "speed": 0.24,
+      "events": [
+        {
+          "at": 1.2,
+          "speed": null,
+          "heading": null,
+          "patch": {
+            "bounds": [
+              [
+                -4,
+                -4
+              ],
+              [
+                4,
+                8
+              ]
+            ],
+            "delta_m": 0.08,
+            "walkable": true
+          }
+        },
+        {
+          "at": 2.2,
+          "speed": 0.32,
+          "heading": 0.25,
+          "patch": null
+        },
+        {
+          "at": 3.2,
+          "speed": 0,
+          "heading": null,
+          "patch": null
+        },
+        {
+          "at": 3.7,
+          "speed": 0.24,
+          "heading": -0.15,
+          "patch": null
+        }
+      ]
+    },
+    {
+      "name": "lowered_turn_variable_dt",
+      "seconds": 5,
+      "dt": [
+        0.025,
+        0.0125,
+        0.016666666666666666
+      ],
+      "start": [
+        0,
+        0
+      ],
+      "heading": 0,
+      "speed": 0.24,
+      "events": [
+        {
+          "at": 1.2,
+          "speed": null,
+          "heading": null,
+          "patch": {
+            "bounds": [
+              [
+                -4,
+                -4
+              ],
+              [
+                4,
+                8
+              ]
+            ],
+            "delta_m": -0.06,
+            "walkable": true
+          }
+        },
+        {
+          "at": 2.2,
+          "speed": 0.18,
+          "heading": -0.25,
+          "patch": null
+        },
+        {
+          "at": 3.2,
+          "speed": 0,
+          "heading": null,
+          "patch": null
+        },
+        {
+          "at": 3.7,
+          "speed": 0.3,
+          "heading": 0.15,
+          "patch": null
+        }
+      ]
+    }
+  ]
+}

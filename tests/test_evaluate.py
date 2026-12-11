@@ -938,3 +938,36 @@ def test_a_preview_of_a_build_the_contract_refuses_says_so_and_does_not_promise_
     said = evaluate.preview_text(strict, s.parent, refused)
     assert refused["contract"] and said.startswith("OUT OF CONTRACT: an evaluation would refuse this build")
     assert "triangles" in said and "An evaluation of this build gives" not in said
+
+
+def test_eval_refuses_a_script_identical_to_one_already_measured(tmp_path, monkeypatch, capsys):
+    proj = make_project(tmp_path)
+    core = evaluate._evaluate_locked
+    built = []
+
+    def offline(*args, **kwargs):
+        built.append(1)
+        kwargs.update(build_fn=fake_build(), render_fn=quick_render)
+        return core(*args, **kwargs)
+
+    monkeypatch.setattr(evaluate, "_evaluate_locked", offline)
+    first = script(tmp_path, "a01")
+    assert cli.main(["eval", str(proj.root), "--script", str(first), "--short"]) == 0
+    # an edit that never reached the file: the next attempt is byte for byte the first
+    copy = script(tmp_path, "a02")
+    capsys.readouterr()
+    assert cli.main(["eval", str(proj.root), "--script", str(copy), "--short"]) == 1
+    said = capsys.readouterr().err
+    assert "nothing recorded" in said and "script of a01" in said and "mesh-jig show" in said
+    assert len(built) == 1 and "| a02 |" not in proj.ledger.read_text(encoding="utf-8")
+    assert evaluate.duplicate_of(proj, proj.ledger, copy) == "a01"
+    # --no-ledger measures it anyway and records nothing; a changed script is measured and recorded
+    assert cli.main(["eval", str(proj.root), "--script", str(copy), "--short", "--no-ledger"]) == 0
+    assert len(built) == 2 and "| a02 |" not in proj.ledger.read_text(encoding="utf-8")
+    copy.write_text("def build():\n    pass  # changed\n")
+    assert cli.main(["eval", str(proj.root), "--script", str(copy), "--short"]) == 0
+    assert "| a02 | ok |" in proj.ledger.read_text(encoding="utf-8")
+    # the same bytes under another contract would measure differently, so they are not refused
+    copy.write_text(first.read_text())
+    monkeypatch.setattr(evaluate.comparison_context, "signature", lambda p, **kw: {"schema": 1, "digest": "0" * 64})
+    assert evaluate.duplicate_of(proj, proj.ledger, copy) == ""
