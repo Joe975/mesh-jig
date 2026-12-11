@@ -2045,6 +2045,7 @@ site/gif-core.js
 site/gif-export.js
 site/gif-worker.js
 site/index.html
+site/studio.hdr
 site/terrain/cat-fable52-high-open.json
 site/terrain/cat-fable52-high-open.release.json
 site/terrain/characters.json
