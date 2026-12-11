@@ -75,7 +75,7 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
         assert all(ref[key] in PUBLIC and (ROOT / ref[key]).is_file() for key in ('gif', 'poster'))
     models = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     flash = next(model for model in models if model['model'] == 'Qwen3.8 Flash Next, local')
-    assert sum('motionRefs' in model for model in models if model is not flash) == 5
+    assert sum('motionRefs' in model for model in models if model is not flash) == 6
     if flash['animated']:
         assert set(flash['motionRefs']) == {'run'}
         assert flash['clipLabels'] == ['idle', 'walk', 'run', 'jump', 'rear_up']
@@ -88,8 +88,10 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
     assert qwen['facts']['stages']['rig']['passed'] is False
     assert all('reference-horse-gallop-20261115/' in model['motionRefs']['run']['gif']
                for model in models if 'motionRefs' in model)
-    for key, count, score, best in (('astra', 17, .8377, .8393), ('sol', 14, .8357, .8365)):
-        path = f'showcase/explore-horse-{key}-62-high-ideation-20261128/model-01.glb'
+    for path, count, score, best in (
+            ('showcase/explore-horse-astra-62-high-ideation-20261128/model-01.glb', 17, .8377, .8393),
+            ('showcase/explore-horse-sol-62-high-ideation-20261128/model-01.glb', 14, .8357, .8365),
+            ('showcase/explore-horse-astra63-high-20261212/model-01.glb', 9, .8355, .8355)):
         model = next(p for p in models if p['src'] == path)
         assert (model['builds'], model['score'], model['best']) == (count, score, best)
         assert set(model['motionRefs']) == {'run'} and model['facts']['stages']['rig']['passed']
@@ -810,13 +812,16 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     local_names = {f'Qwen4-35B-A3B, local ({effort})' for effort in ('low', 'medium', 'high', 'xhigh')}
     local_names.add('Qwen3.8 Flash Next, local')
     local_names.add('Qwen4-35B-A3B, local IQ4_XS (high)')
-    budget_pick, = (pick for pick in picks if pick['src'] == 'showcase/explore-chicken-lady-astra-high-10k-20261210/model-01.glb')
-    assert budget_pick['facts']['triangles'] == 9914
-    assert budget_pick['facts']['stages']['model']['triangle_limit'] == 10000
-    original_picks = [pick for pick in picks if pick is not budget_pick and pick['model'] not in local_names
+    budgets = {'showcase/explore-chicken-lady-astra-high-10k-20261210/model-01.glb': (9914, 10000),
+               'showcase/explore-chicken-lady-astra63-high-20k-20261212/model-01.glb': (19668, 20000)}
+    budget_picks = [pick for pick in picks if pick['src'] in budgets]
+    assert len(budget_picks) == len(budgets)
+    for pick in budget_picks:
+        assert (pick['facts']['triangles'], pick['facts']['stages']['model']['triangle_limit']) == budgets[pick['src']]
+    original_picks = [pick for pick in picks if pick['src'] not in budgets and pick['model'] not in local_names
                       and '-api-repairs-20261207/' not in pick['src']]
     local_picks = [pick for pick in picks if pick['model'] in local_names]
-    effect_picks = [*original_picks, budget_pick]
+    effect_picks = [*original_picks, *budget_picks]
     assert set(tracks) == {p['src'] for p in effect_picks}
     assert len({pick['src'] for pick in picks}) == len(picks)
     assert len({pick['model'] for pick in local_picks}) == len(local_picks)
@@ -837,7 +842,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     }
     for pick in effect_picks:
         assert pick['animated'] and pick['facts']['stages']['rig']['passed']
-        dialogue = pick is budget_pick or re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
+        dialogue = pick['src'] in budgets or re.fullmatch(fr'showcase/{slug}/model-01\.glb',pick['src'])[1] in {'astra','carbon','fable'}
         expected = {'idle', 'walk', 'run', 'jump', 'flap'}
         if dialogue:
             expected.add('talk')

@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI on ChatGPT subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 0,
+    "cached_prompt_tokens": 14558848,
+    "completion_tokens": 32539,
+    "driver_turns": null,
+    "evaluations": 10,
+    "model_calls": null,
+    "prompt_tokens": 14721559,
+    "reasoning_tokens": 2641,
+    "runtime_seconds": 1351.0
+  },
+  "model": "gpt-6.3-astra",
+  "notes": [
+    "The selected character draws 19,668 triangles and passes all six clip checks. The separate flap particles play in the gallery viewer.",
+    "The ink separates the cream wing tips and orange toes from the background. The cheek feathers lack the drawing's crisp tuft strokes, and the run retains some toe slip.",
+    "The Codex subscription did not report a per-run charge.",
+    "The gallery export strips joint names and keeps the skin and animation tracks."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.6825
+  },
+  "schema_version": 1,
+  "scope": "One 10-evaluation model, rig and shader run at a 20,000-triangle cap. Time covers both native turns, excluding the gap before the shader review.",
+  "title": "Chicken Lady: GPT-6.3 Astra High at 20,000 triangles"
+}

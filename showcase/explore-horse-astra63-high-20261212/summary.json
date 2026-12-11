@@ -1,0 +1,35 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI on ChatGPT subscription",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 0,
+    "cached_prompt_tokens": 13896832,
+    "completion_tokens": 26039,
+    "driver_turns": null,
+    "evaluations": 9,
+    "model_calls": null,
+    "prompt_tokens": 14055200,
+    "reasoning_tokens": 3379,
+    "runtime_seconds": 1549.0
+  },
+  "model": "gpt-6.3-astra",
+  "notes": [
+    "The visual pick a08 was also the numeric best. Run used the six-view gallop reference.",
+    "Stopped at 9 of 25 scored builds after its one ideation round. All 3 native rigs passed. The mane is wider from above than the drawing. Run has 60 mm of four-hoof suspension; hooves overlap in profile.",
+    "The Codex subscription did not report a per-run charge.",
+    "The gallery export strips joint names and keeps the skin and animation tracks."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.8355
+  },
+  "schema_version": 1,
+  "scope": "Nine successful static evaluations and three rig builds in one turn.",
+  "title": "Chunky cartoon horse: GPT-6.3 Astra High"
+}
