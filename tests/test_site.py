@@ -75,7 +75,9 @@ def test_horse_reference_library_uses_two_reviewed_gallops():
         assert all(ref[key] in PUBLIC and (ROOT / ref[key]).is_file() for key in ('gif', 'poster'))
     models = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     flash = next(model for model in models if model['model'] == 'Qwen3.8 Flash Next, local')
-    assert sum('motionRefs' in model for model in models if model is not flash) == 6
+    # At least the six gallop users so far (the GPT-6.3 Astra horse is the sixth); a later build from the same
+    # gallop input adds to them.
+    assert sum('motionRefs' in model for model in models if model is not flash) >= 6
     if flash['animated']:
         assert set(flash['motionRefs']) == {'run'}
         assert flash['clipLabels'] == ['idle', 'walk', 'run', 'jump', 'rear_up']
