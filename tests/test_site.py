@@ -403,6 +403,21 @@ def test_every_viewer_starts_front_three_quarter_loads_lazily_and_takes_touch_dr
     assert all('camera-orbit="215deg' in v and 'loading="lazy"' in v and 'touch-action="none"' in v for v in viewers)
 
 
+def test_every_viewer_is_lit_by_the_studio_key_light():
+    """Every viewer uses the published studio HDR at exposure 0.45, not model-viewer's neutral default (Joe, 11 Dec
+    2026). The HDR is a small 512 x 256 Radiance file, published and deployed with the page."""
+    viewers = re.findall(r"<model-viewer[^>]*>", PAGE.read_text(encoding="utf-8"))
+    assert viewers
+    for v in viewers:
+        assert re.findall(r'environment-image="([^"]*)"', v) == ["studio.hdr"], v
+        assert re.findall(r'exposure="([^"]*)"', v) == ["0.45"], v
+    hdr = ROOT / "site" / "studio.hdr"
+    assert "site/studio.hdr" in PUBLIC and hdr.is_file()
+    data = hdr.read_bytes()
+    header = b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 256 +X 512\n"
+    assert data.startswith(header) and len(data) == len(header) + 512 * 256 * 4 == 524_337
+
+
 def _shown_bytes(page, root):
     shown = re.findall(r'src="(showcase/[^"]+)"', page)
     return sum((root / s).stat().st_size for s in shown)
