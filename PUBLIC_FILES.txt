@@ -249,6 +249,11 @@ showcase/explore-cat-flash-next-local-20261205/model-01.glb
 showcase/explore-cat-flash-next-local-20261205/outline-front.png
 showcase/explore-cat-flash-next-local-20261205/release.json
 showcase/explore-cat-flash-next-local-20261205/summary.json
+showcase/explore-cat-gpt-6-3-astra-high-20261212/README.md
+showcase/explore-cat-gpt-6-3-astra-high-20261212/model-01.glb
+showcase/explore-cat-gpt-6-3-astra-high-20261212/outline-front.png
+showcase/explore-cat-gpt-6-3-astra-high-20261212/release.json
+showcase/explore-cat-gpt-6-3-astra-high-20261212/summary.json
 showcase/explore-cat-hydrogen-high-20261114/README.md
 showcase/explore-cat-hydrogen-high-20261114/model-01.glb
 showcase/explore-cat-hydrogen-high-20261114/release.json

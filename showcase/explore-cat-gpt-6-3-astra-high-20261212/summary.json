@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 0,
+    "cached_prompt_tokens": 15140608,
+    "completion_tokens": 30274,
+    "driver_turns": 1,
+    "evaluations": 12,
+    "model_calls": null,
+    "prompt_tokens": 15321911,
+    "reasoning_tokens": 2904,
+    "runtime_seconds": 4662.0
+  },
+  "model": "gpt-6.3-astra",
+  "notes": [
+    "Stopped at 12 of 20 scored builds. 3 of 5 native rigs passed."
+  ],
+  "result": {
+    "gates_passed": 19,
+    "gates_total": 19,
+    "numeric_score": 0.7389
+  },
+  "schema_version": 1,
+  "scope": "One 12-evaluation run with its rig.",
+  "title": "Pirate cat: GPT-6.3 Astra High, Codex"
+}
