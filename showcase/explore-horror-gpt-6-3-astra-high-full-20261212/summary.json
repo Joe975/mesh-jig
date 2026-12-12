@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Codex CLI",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": 0,
+    "cached_prompt_tokens": 24575232,
+    "completion_tokens": 64130,
+    "driver_turns": 2,
+    "evaluations": 20,
+    "model_calls": null,
+    "prompt_tokens": 24891857,
+    "reasoning_tokens": 5954,
+    "runtime_seconds": null
+  },
+  "model": "gpt-6.3-astra",
+  "notes": [
+    "Stopped at 20 of 20 scored builds. 3 of 3 native rigs passed."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5556
+  },
+  "schema_version": 1,
+  "scope": "One 20-evaluation run with its rig.",
+  "title": "Six-limbed horror: GPT-6.3 Astra High, Codex, full protocol"
+}
