@@ -845,6 +845,11 @@ showcase/explore-horror-gemini-flash-high-20261111/model-01.glb
 showcase/explore-horror-gemini-flash-high-20261111/model-02.glb
 showcase/explore-horror-gemini-flash-high-20261111/release.json
 showcase/explore-horror-gemini-flash-high-20261111/summary.json
+showcase/explore-horror-gpt-6-3-astra-high-full-20261212/README.md
+showcase/explore-horror-gpt-6-3-astra-high-full-20261212/model-01.glb
+showcase/explore-horror-gpt-6-3-astra-high-full-20261212/outline-front.png
+showcase/explore-horror-gpt-6-3-astra-high-full-20261212/release.json
+showcase/explore-horror-gpt-6-3-astra-high-full-20261212/summary.json
 showcase/explore-horror-hydrogen-high-20261113/README.md
 showcase/explore-horror-hydrogen-high-20261113/image-01.png
 showcase/explore-horror-hydrogen-high-20261113/model-01.glb
