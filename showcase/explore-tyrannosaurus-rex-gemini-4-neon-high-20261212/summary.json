@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 34.27,
+    "kind": "reported"
+  },
+  "driver": "Antigravity",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 22,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 28902.0
+  },
+  "model": "gemini-4-neon",
+  "notes": [
+    "Effort sweep with patience 3 and three ideation resets; the Gemini quota cut modelling, closed on resume. Nano Banana normal and ORM maps applied after modelling. 7 rig builds hit the coordinator's 480 s limit and gave Neon no result. Cost is the API list-price equivalent of a subscription run; minutes exclude the quota stop."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7072
+  },
+  "schema_version": 1,
+  "scope": "One 22-evaluation run with its rig.",
+  "title": "Tyrannosaurus rex: Gemini 4 Neon High, Antigravity, 10k PBR, 12 Dec"
+}

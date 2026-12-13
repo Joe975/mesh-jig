@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 17.24,
+    "kind": "reported"
+  },
+  "driver": "Antigravity",
+  "effort": "low",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 20,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 38958.0
+  },
+  "model": "gemini-4-neon",
+  "notes": [
+    "Effort sweep with patience 3 and three ideation resets; modelling stopped on its plateau. Nano Banana normal and ORM maps applied after modelling. 5 rig builds hit the coordinator's 480 s limit and gave Neon no result. Cost is the API list-price equivalent of a subscription run; minutes exclude the quota stop."
+  ],
+  "result": {
+    "gates_passed": 2,
+    "gates_total": 2,
+    "numeric_score": 0.6234
+  },
+  "schema_version": 1,
+  "scope": "One 20-evaluation run with its rig.",
+  "title": "Hulking cyborg: Gemini 4 Neon Low, Antigravity, 10k PBR, 12 Dec"
+}

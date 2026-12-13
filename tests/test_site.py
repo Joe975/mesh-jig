@@ -924,6 +924,10 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         if subject == 'triceratops':
             expected.append(('Qwen4-35B-A3B, local (unsteered)', 'showcase/explore-triceratops-qwen4-35b-unsteered-20261207/model-01.glb'))
         expected.append(('Claude Opus 5.5 High, Claude Code', f'showcase/explore-{subject}-opus-high-20261208/model-01.glb'))
+        if subject == 'tyrannosaurus-rex':
+            for effort in ('low', 'medium', 'high'):    # the 12 Dec Neon effort sweep, 10k quads with PBR maps
+                expected.append((f'Gemini 4 Neon {effort.capitalize()}, Antigravity, 10k PBR, 12 Dec',
+                                 f'showcase/explore-tyrannosaurus-rex-gemini-4-neon-{effort}-20261212/model-01.glb'))
         assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
         assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
         for pick in picks:
