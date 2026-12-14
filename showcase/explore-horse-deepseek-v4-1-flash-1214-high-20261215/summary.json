@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 0.9,
+    "kind": "reported"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 6978.0
+  },
+  "model": "deepseek/deepseek-v4.1-flash-1214",
+  "notes": [
+    "No tail on the static model, and the run moves the legs only a little. The game package failed run foot slip: 0.38 m/s (0.35 allowed)."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7601
+  },
+  "schema_version": 1,
+  "scope": "One 5-evaluation run with its rig.",
+  "title": "Chunky cartoon horse: DeepSeek V4.1 Flash 1214 High, API"
+}

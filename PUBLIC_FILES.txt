@@ -625,6 +625,11 @@ showcase/explore-cyborg-astra63-high-20261212/model-01.glb
 showcase/explore-cyborg-astra63-high-20261212/outline-front.png
 showcase/explore-cyborg-astra63-high-20261212/release.json
 showcase/explore-cyborg-astra63-high-20261212/summary.json
+showcase/explore-cyborg-deepseek-v4-1-flash-1214-high-20261215/README.md
+showcase/explore-cyborg-deepseek-v4-1-flash-1214-high-20261215/model-01.glb
+showcase/explore-cyborg-deepseek-v4-1-flash-1214-high-20261215/outline-front.png
+showcase/explore-cyborg-deepseek-v4-1-flash-1214-high-20261215/release.json
+showcase/explore-cyborg-deepseek-v4-1-flash-1214-high-20261215/summary.json
 showcase/explore-cyborg-fable-high-20261115/README.md
 showcase/explore-cyborg-fable-high-20261115/model-01.glb
 showcase/explore-cyborg-fable-high-20261115/release.json
@@ -1024,6 +1029,11 @@ showcase/explore-horse-deepseek-high-1017-20261116/image-02.png
 showcase/explore-horse-deepseek-high-1017-20261116/model-01.glb
 showcase/explore-horse-deepseek-high-1017-20261116/release.json
 showcase/explore-horse-deepseek-high-1017-20261116/summary.json
+showcase/explore-horse-deepseek-v4-1-flash-1214-high-20261215/README.md
+showcase/explore-horse-deepseek-v4-1-flash-1214-high-20261215/model-01.glb
+showcase/explore-horse-deepseek-v4-1-flash-1214-high-20261215/outline-front.png
+showcase/explore-horse-deepseek-v4-1-flash-1214-high-20261215/release.json
+showcase/explore-horse-deepseek-v4-1-flash-1214-high-20261215/summary.json
 showcase/explore-horse-fable-low-20261112/README.md
 showcase/explore-horse-fable-low-20261112/image-01.png
 showcase/explore-horse-fable-low-20261112/model-01.glb
