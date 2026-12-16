@@ -15,6 +15,7 @@ requires-python = ">=3.12"
 dependencies = ["numpy==2.5.0", "Pillow==12.2.0"]
 
 [project.optional-dependencies]
+repair = ["scipy>=1.12"]
 mcp = ["mcp>=1.2"]
 images = ["openai>=2"]
 dev = ["pytest>=8"]

@@ -1235,6 +1235,8 @@ def parser() -> argparse.ArgumentParser:
     s.add_argument("project", type=Path)
     s.add_argument("attempt", type=Path)
     s.set_defaults(fn=face_capability.cli_bind)
+    from . import rig_repair
+    rig_repair.add_command(subs)
     for command in ('rig-build', 'rig-check', 'rig-preview'):
         s = subs.add_parser(command, help='frozen GLB rigging, contract checks and animated CPU poses')
         s.add_argument('--contract', type=Path, required=True)
