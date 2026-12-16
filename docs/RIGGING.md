@@ -55,6 +55,49 @@ Outputs are ordinary glTF 2.0 skins and LINEAR joint animation, usable by Godot.
 and textures stay in the file. Compressed/extension-required, sparse, already skinned or animated sources are
 refused. The GLB must use one embedded buffer and triangle primitives.
 
+## Optional repair of an existing rig
+
+Use `rig-repair` on a trusted, blended Mesh Jig export that stretches or
+sinks into the floor. Install the extra from the repository root. Use the
+original static source and contract, and choose a new output directory.
+
+```powershell
+python -m pip install -e ".[repair]"
+mesh-jig rig-repair --source source.glb --rig rejected.glb --contract rig.json --out review
+mesh-jig rig-check --source source.glb --rig review/candidate.glb --contract rig.json --readings
+```
+
+The command runs locally without calling a model. It writes a separate
+`candidate.glb` and `report.json`. Nothing in the build or agent loop runs
+it automatically. The report includes the original and final contract
+checks, the original worst edge, changes in motion and attachment
+distances, floor samples and file hashes. A clean input can pass through
+byte for byte.
+
+- Exit 0 means the sampled checks raised no warnings. Review the animation
+  visually, including moving joints, attached parts and planted feet.
+- Exit 1 leaves a candidate with warnings for inspection. Check `warnings`
+  and `after.issues` before considering any further changes.
+- Exit 2 means the command could not complete. Fix unrelated contract
+  failures first. Use a fresh output path on each run.
+
+The stretch pass blends weights along overstretched edges while limiting
+changes in distance between nearby parts. Use `--split-jaw` only for a
+two-layer snout facing glTF -Z with joints named `Head` and `Jaw`. Inspect
+the teeth when the mouth opens. The heuristic can misidentify other layers.
+
+A floor failure on a key can redirect influence from high joints to a low
+joint that already drives most of a connected sole. If only intermediate
+poses sink, the tool can add vertical root translations between the original
+keys. This requires uniform LINEAR root keys on a single top-level skeleton.
+Players that discard vertical root movement can lose this correction.
+
+Use the same joint order across skins and matching weights on seam copies.
+The checks sample keys and intermediate poses. They can miss short slips
+and mark intentional sliding or airborne movement for review. Proximity
+does not establish which parts must stay attached. The tool assumes metres
+and works best on character-scale assets. It does not provide terrain IK.
+
 ## An API model writes the rig
 
 ```powershell

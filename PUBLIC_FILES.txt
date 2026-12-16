@@ -2293,6 +2293,7 @@ src/mesh_jig/rig_agent.py
 src/mesh_jig/rig_brief.py
 src/mesh_jig/rig_look.py
 src/mesh_jig/rig_read.py
+src/mesh_jig/rig_repair.py
 src/mesh_jig/run_checkpoint.py
 src/mesh_jig/runtime_ik.py
 src/mesh_jig/runtime_ik_look.py
@@ -2409,6 +2410,7 @@ tests/test_result_showcase.py
 tests/test_review_observations.py
 tests/test_rig.py
 tests/test_rig_agent.py
+tests/test_rig_repair.py
 tests/test_rig_tools.py
 tests/test_run_checkpoint.py
 tests/test_run_side.py
