@@ -110,36 +110,56 @@ def primitive_positions(doc, blob, ni, prim, world):
     return np.einsum('nij,nj->ni', blend, np.c_[pos, np.ones(len(pos))])[:, :3], blend
 
 
+def _triangle_primitives(doc, blob):
+    """Yield triangle indices in the same node and primitive order as render.load."""
+    for ni, _ in glb.mesh_nodes(doc):
+        for prim in doc['meshes'][doc['nodes'][ni]['mesh']]['primitives']:
+            if prim.get('mode', 4) != 4:
+                continue
+            if 'indices' in prim:
+                idx = glb.accessor(doc, blob, prim['indices']).astype(int)
+            else:
+                idx = np.arange(doc['accessors'][prim['attributes']['POSITION']]['count'])
+            yield ni, prim, idx.reshape(-1, 3)
+
+
+class TriangleSampler:
+    """Geometry for one GLB snapshot. A rebuild at the same path gets a new sampler."""
+
+    def __init__(self, doc, blob):
+        self.doc, self.blob = doc, blob
+        self._primitives = tuple(_triangle_primitives(doc, blob))
+
+    def triangles(self, clip=None, t=0):
+        world = worlds(self.doc) if clip is None else sample(self.doc, self.blob, clip, t)
+        return np.concatenate([primitive_positions(self.doc, self.blob, ni, prim, world)[0][tri]
+                               for ni, prim, tri in self._primitives])
+
+
 def posed(path: str | Path, clip=None, t=0, *, world=None):
     doc, blob = glb.read_glb(path)
     if world is None:
         world = worlds(doc) if clip is None else sample(doc, blob, clip, t)
     # Reuse colour/texture decoding in the static loader. Traversal/primitive order is identical.
     base = render.load(path, textured=bool(doc.get('images')), multiply=True)
-    triangles, normals, offset = [], [], 0
-    for ni, _ in glb.mesh_nodes(doc):
-        for prim in doc['meshes'][doc['nodes'][ni]['mesh']]['primitives']:
-            if prim.get('mode', 4) != 4:
-                continue
-            attrs = prim['attributes']
-            pos, blend = primitive_positions(doc, blob, ni, prim, world)
-            idx = (glb.accessor(doc, blob, prim['indices']).astype(int).ravel() if 'indices' in prim else np.arange(len(pos)))
-            tri = idx.reshape(-1, 3)
-            triangles.append(pos[tri])
-            if 'NORMAL' in attrs:
-                n = glb.accessor(doc, blob, attrs['NORMAL'])
-                # glTF linear blend skinning also linearly blends the joint normal transforms.
-                if blend is not None:
-                    n = np.einsum('nij,nj->ni', blend[:, :3, :3], n)
-                else:
-                    n = n @ np.linalg.inv(world[ni][:3, :3])
-                n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-                normals.append(n[tri])
+    triangles, normals = [], []
+    for ni, prim, tri in _triangle_primitives(doc, blob):
+        attrs = prim['attributes']
+        pos, blend = primitive_positions(doc, blob, ni, prim, world)
+        triangles.append(pos[tri])
+        if 'NORMAL' in attrs:
+            n = glb.accessor(doc, blob, attrs['NORMAL'])
+            # glTF linear blend skinning also linearly blends the joint normal transforms.
+            if blend is not None:
+                n = np.einsum('nij,nj->ni', blend[:, :3, :3], n)
             else:
-                p = pos[tri]
-                n = np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0])
-                n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
-                normals.append(np.repeat(n[:, None], 3, axis=1))
-            offset += len(tri)
+                n = n @ np.linalg.inv(world[ni][:3, :3])
+            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+            normals.append(n[tri])
+        else:
+            p = triangles[-1]
+            n = np.cross(p[:, 1]-p[:, 0], p[:, 2]-p[:, 0])
+            n /= np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+            normals.append(np.repeat(n[:, None], 3, axis=1))
     return render.Mesh(np.concatenate(triangles), base.colors, np.concatenate(normals),
                        base.uvs, base.tex_index, base.textures)

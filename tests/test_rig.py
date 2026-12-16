@@ -1,11 +1,14 @@
 """Frozen mesh, known joint motions and refusal cases. No Blender or model calls."""
+import io
 import json
+from unittest.mock import patch
 
 import numpy as np
 import pytest
+from PIL import Image, UnidentifiedImageError
 
-from glbkit import box, write_glb
-from mesh_jig import cli, glb, rig, skin, script_check
+from glbkit import box, textured_glb, write_glb
+from mesh_jig import cli, glb, render, rig, rig_read, skin, script_check
 
 SCRIPT = '''import math
 import numpy as np
@@ -49,6 +52,49 @@ def test_frozen_accessors_bind_and_known_world_axis_rotation(built):
     assert out.with_suffix('.rig.json').exists()
 
 
+def test_rig_geometry_keeps_primitive_order_and_decodes_textures_only_at_bind(tmp_path):
+    png = io.BytesIO()
+    Image.new('RGB', (2, 2), 'blue').save(png, format='PNG')
+    source = textured_glb(tmp_path/'source.glb', png=png.getvalue())
+    # Follow the indexed, textured box with a non-indexed triangle of another material.
+    doc, blob = glb.read_glb(source)
+    data = bytearray(blob)
+    points = [[1, 0, 0], [2, 0, 0], [1, 1, 0]]
+    pos = rig.append_accessor(doc, data, points, 'VEC3')
+    doc['materials'].append({'name': 'plain'})
+    doc['meshes'][0]['primitives'].append({'attributes': {'POSITION': pos}, 'material': 1})
+    rig.write_glb(source, doc, data)
+    script, out = tmp_path/'rig.py', tmp_path/'rig.glb'
+    script.write_text(SCRIPT)
+    rig.build(source, script, SPEC, out)
+    geometry = skin.TriangleSampler(*glb.read_glb(out))
+    np.testing.assert_array_equal(geometry.triangles()[-1], points)
+    for clip, t in [(None, 0), ('turn', 0), ('turn', .375), ('turn', .5), ('turn', 1)]:
+        mesh = skin.posed(out, clip, t)
+        assert mesh.tex_index.tolist() == [0]*12 + [-1]
+        np.testing.assert_array_equal(geometry.triangles(clip, t), mesh.tris)
+    with patch.object(render, '_image', wraps=render._image) as decode:
+        assert rig.check(source, out, SPEC)['issues'] == []
+        assert decode.call_count == 1
+        assert 'turn' in rig_read.motion(out, SPEC)
+        assert decode.call_count == 1
+
+    # A corrupt image must still fail even when the frozen source and rig agree.
+    for path in (source, out):
+        path.write_bytes(path.read_bytes().replace(png.getvalue(), bytes(len(png.getvalue()))))
+    with pytest.raises(UnidentifiedImageError):
+        rig.check(source, out, SPEC)
+
+
+def test_geometry_is_scoped_to_one_build_even_at_the_same_path(built):
+    source, script, out, _ = built
+    first = rig.check(source, out, SPEC)['clips']['turn']
+    assert first['max_displacement_mm'] > 1000
+    script.write_text(SCRIPT.replace('180*t', '0'))
+    rig.build(source, script, SPEC, out)
+    assert rig.check(source, out, SPEC)['clips']['turn']['max_displacement_mm'] < .001
+
+
 def test_slerp_off_key_and_shortest_path():
     a, b = [0,0,0,1], [0,0,1,0]
     np.testing.assert_allclose(skin.slerp(a, b, .25), [0,0,np.sin(np.pi/8),np.cos(np.pi/8)])
@@ -64,6 +110,8 @@ def test_blended_weights_and_translation(tmp_path):
     out = tmp_path/'rig.glb'
     rig.build(source, script, {**SPEC, 'rigid': False}, out)
     np.testing.assert_allclose(skin.posed(out, 'turn', 1).tris, skin.posed(out).tris+np.array([0,0,-.75]), atol=1e-7)
+    geometry = skin.TriangleSampler(*glb.read_glb(out))
+    np.testing.assert_array_equal(geometry.triangles('turn', .625), skin.posed(out, 'turn', .625).tris)
 
 
 def test_welded_seam_is_one_piece():

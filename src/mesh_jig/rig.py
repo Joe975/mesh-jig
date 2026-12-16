@@ -361,11 +361,14 @@ def check(source, rigged, spec):
             for key, ai in a['attributes'].items():
                 if key not in b['attributes'] or not np.array_equal(glb.accessor(source_doc, source_blob, ai), glb.accessor(doc, blob, b['attributes'][key])):
                     issues.append(f'frozen source attribute {key} changed')
-    rest, posed = render.load(rigged), skin.posed(rigged)
+    rest = render.load(rigged)
+    # Exercise the full render path once so broken textures still fail at bind.
+    bind = skin.posed(rigged).tris
+    geometry = skin.TriangleSampler(doc, blob)
     original = render.load(source)
     rest_error = float(np.max(np.abs(rest.tris-original.tris))) if rest.tris.shape == original.tris.shape else float('inf')
     color_error = float(np.max(np.abs(rest.colors-original.colors))) if rest.colors.shape == original.colors.shape else float('inf')
-    bind_error = float(np.max(np.abs(posed.tris-rest.tris)))
+    bind_error = float(np.max(np.abs(bind-rest.tris)))
     if rest_error > 1e-7 or color_error > 1e-7:
         issues.append('frozen source geometry or colours changed')
     if bind_error > 1e-5:
@@ -423,7 +426,7 @@ def check(source, rigged, spec):
                 issues.append(f'{name}: animated scale is forbidden')
             if ch['target']['path'] == 'rotation' and not np.allclose(np.linalg.norm(values, axis=1), 1, atol=1e-5):
                 issues.append(f'{name}: rotation quaternion is not normalized')
-        samples = [skin.posed(rigged, name, t).tris for t in np.linspace(0, c['seconds'], round(c['seconds']*spec.get('fps', 30))+1)]
+        samples = [geometry.triangles(name, t) for t in np.linspace(0, c['seconds'], round(c['seconds']*spec.get('fps', 30))+1)]
         loop = float(np.linalg.norm(samples[-1]-samples[0], axis=2).max()*1000)
         displacement = max(float(np.linalg.norm(p-rest.tris, axis=2).max()*1000) for p in samples)
         ratios = [np.divide(np.linalg.norm(p-np.roll(p, 1, axis=1), axis=2), base_edges, out=np.ones_like(base_edges), where=base_edges > 1e-8) for p in samples]

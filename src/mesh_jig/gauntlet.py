@@ -27,10 +27,10 @@ reference. Preserve what works. You receive the previous
 script and review each round; do not restart from primitives unless that solves a stated structural problem.
 Use the file tools to write or edit the current attempt, then call submit. A failed build may be repaired within
 this round. submit is the only build operation; a successful submission ends your round automatically.
-Only the current attempt's model script and atlas_plan.json may be changed. The only files you can read are the
-model scripts and atlas plans under attempts/, earlier rounds' included: there is no ledger or evaluation record
-to read, and all you are given about the previous build is in the round's opening message. No shell or external
-files.
+Change only the current attempt. Read only the listed file types under attempts/, including earlier rounds.
+There is no ledger or evaluation record to read. No shell or external files.
+Use the supplied source directly for your first edit. Read excerpts only when the source was omitted,
+you need an earlier version, or you need to check a change.
 The harness exports and renders your model. Follow the supplied script contract exactly."""
 REVIEWER = """You are an independent adversarial art reviewer. Compare the supplied reference views against
 the candidate renders: comparison images have REFERENCE LEFT, CANDIDATE RIGHT. Inspect every view and close-up.
@@ -153,6 +153,23 @@ def attempt_files(proj):
     return files + ((face_capability.FILE,) if proj.data.get("face_capabilities") is not None else ())
 
 
+def builder_files(proj):
+    """Keep legacy file access intact, but show only inputs used by this contract."""
+    return [name for name in attempt_files(proj)
+            if name != "atlas_plan.json" or glb.texture_from(proj.spec) == "plan"]
+
+
+def implementor_prompt(proj):
+    text = IMPLEMENTOR + "\nAttempt files for this contract: " + ", ".join(builder_files(proj)) + "."
+    if proj.data.get("face_capabilities") is not None:
+        text += "\nSeal final edits with bind_face before submit."
+    if "production" in proj.data:
+        text += "\nUse choose_production for pending decisions before writing the first script."
+        if proj.spec["production"]["choices"]["colour"]["value"] is None:
+            text += "\nIf you choose atlas or multiply, also create atlas_plan.json."
+    return text
+
+
 def face_review(proj, rec):
     if proj.data.get("face_capabilities") is None:
         return ""
@@ -214,8 +231,11 @@ class Files:
         self.proj, self.current = proj, current
         self.tools = agent.Tools(proj, agent.Report(), attempts=1, judge=False)
         self.names = {glb.script_name(proj.spec), "atlas_plan.json"}
-        self.schemas = [t for t in agent.FILE_TOOLS
-                        if t["function"]["name"] in {"read_file", "write_file", "edit_file"}] + [SUBMIT]
+        read = agent._fn("read_file", "Read up to 200 lines of an existing attempt file. Use 1-based "
+                         "start_line/end_line for excerpts. Skip reads of source supplied in full.",
+                         {"path": agent.S, "start_line": {"type": "integer"}, "end_line": {"type": "integer"}}, ["path"])
+        self.schemas = [read] + [t for t in agent.FILE_TOOLS
+                                 if t["function"]["name"] in {"write_file", "edit_file"}] + [SUBMIT]
         if proj.data.get("face_capabilities") is not None:
             self.names.add(face_capability.FILE)
             self.schemas.append(face_capability.BIND_TOOL)
@@ -345,11 +365,7 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
 
     def conversation(index, attempt, files, parts):
         """One conversation of a round: the build that passed (or None) and the last build error."""
-        implementor = IMPLEMENTOR
-        if proj.data.get("face_capabilities") is not None:
-            implementor += "\nFor this facial contract, face_bindings.json is also an allowed attempt file. Seal final edits with bind_face before submit."
-        if "production" in proj.data:
-            implementor += "\nUse choose_production for pending decisions before writing the first script."
+        implementor = implementor_prompt(proj)
         messages = [{"role": "system", "content": implementor}, {"role": "user", "content": parts}]
         rec, error, built = None, "", None
         given = on_disk(attempt)
@@ -486,13 +502,9 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 "conversation and holds none of its messages. ")
         if not script.is_file():
             return text + "It left no script on disk. Write a complete model plain enough to build, then submit."
-        source = script.read_text(encoding="utf-8", errors="replace")
-        text += ("The script it left is on disk. Make the smallest repair that lets it build, then submit; improve "
-                 "the model only after a build has passed.\nLAST BUILD ERROR:\n"
-                 + (error or "none recorded: the script was never built") + "\n")
-        if len(source) > agent.MAX_FILE_READ:
-            return text + f"Read attempts/{name}/{script_file} before changing it."
-        return text + f"SCRIPT ON DISK (attempts/{name}/{script_file}):\n{source}"
+        return (text + "The script it left is on disk. Make the smallest repair that lets it build, then submit. "
+                "Improve the model only after a build has passed.\nLAST BUILD ERROR:\n"
+                + (error or "none recorded: the script was never built") + "\n")
 
     if not resume:
         save_step()
@@ -518,23 +530,21 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                 save_step()
             files = Files(proj, attempt)
 
-            def carried():
-                """The files copied in from the previous round, in full. Left to read_file, which gives 200 lines a
-                call, a 693-line script took three turns to read before a line of it was changed."""
-                said = []
-                for filename in attempt_files(proj):
+            def opening(text):
+                # Recompute after a restart. A partial repair may have changed the files on disk.
+                files_shown = []
+                for filename in builder_files(proj):
                     path = attempt / filename
+                    where = f"attempts/{name}/{filename}"
                     if not path.is_file():
+                        text += f"\nCreate {where} with write_file. It does not exist yet."
                         continue
                     source = path.read_text(encoding="utf-8", errors="replace")
-                    where = f"attempts/{name}/{filename}"
-                    said.append(f"{where} is too long to show here: read it before you change it."
-                                if len(source) > agent.MAX_FILE_READ else
-                                f"{where}, in full as it is on disk now (a copy of attempts/{previous['name']}/"
-                                f"{filename}):\n{source}")
-                return said
-
-            def opening(text, files_shown=()):
+                    if len(source) > agent.MAX_FILE_READ:
+                        text += f"\n{where} is too long to show here: read it before you change it."
+                    else:
+                        text += f"\n{where} is supplied in full below. Edit it directly."
+                        files_shown.append(f"{where}, in full as it is on disk now:\n{source}")
                 parts = shared([{"type": "text", "text": visual_brief(proj)}] + pictures(
                     {v: p for v, p in proj.references.items() if v not in ruled}, "Reference")
                     + pictures(ruled, RULED_CAPTION))
@@ -596,15 +606,11 @@ def run(proj: project.Project, chat_fn, *, iterations=10, max_turns=24, model=MO
                             evaluate.append_ledger(proj.ledger, rec, once=True)
                 if rec is None:
                     log(f"gauntlet round {index}/{iterations}: implementor")
-                    shown = carried() if previous else []
-                    initial = opening(
-                        f"Round {index}/{iterations}. Current directory: attempts/{name}/. "
-                        + (("Your previous script and plan are" if len(shown) > 1 else "Your previous script is")
-                           + " already copied here and shown below, after the feedback. Revise "
-                           + ("them." if len(shown) > 1 else "it.")
-                           if previous else "Create your first complete model."), shown)
+                    initial = (f"Round {index}/{iterations}. Current directory: attempts/{name}/. "
+                               + (f"Revise the copy of attempts/{previous['name']}/."
+                                  if previous else "Create your first complete model."))
                     for retry in range(cursor["retry"], CONVERSATIONS):
-                        parts = initial if retry == 0 else opening(restart_text(index, name, attempt, cursor["error"]))
+                        parts = opening(initial if retry == 0 else restart_text(index, name, attempt, cursor["error"]))
                         rec, error = conversation(index, attempt, files, parts)
                         if retry:
                             report["recoveries"].append({"round": index, "kind": "restarted", "ok": bool(rec)})
