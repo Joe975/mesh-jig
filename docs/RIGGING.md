@@ -17,6 +17,11 @@ mesh-jig rig-check --source source.glb --rig animated.glb --contract rig.json
 mesh-jig rig-preview --rig animated.glb --contract rig.json --clip hop --times 0 .25 .5 .75 1 --out poses
 ```
 
+Add `--readings-out readings.txt` to `rig-build` to reuse its verdict and motion
+measurements. Choose a new filename. Add `--failed rejected.glb` to get readings
+even when a posed build misses the contract. A separate `rig-check` still checks
+the file afresh. Geometry checks sample poses without repeatedly decoding textures.
+
 Three more are for whoever writes the script, a person or an agent:
 
 ```powershell

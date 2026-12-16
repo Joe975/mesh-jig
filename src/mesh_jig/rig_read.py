@@ -143,15 +143,16 @@ def touching(rest: np.ndarray, nodes: np.ndarray) -> dict[tuple[str, str], tuple
 
 def _mesh(rigged):
     doc, blob = glb.read_glb(rigged)
-    tris = to_blender(skin.posed(rigged).tris)                # (T, 3, 3) at rest
-    return doc, blob, tris, rig_look.corner_weights(doc, blob), rig_look.joint_names(doc)
+    geometry = skin.TriangleSampler(doc, blob)
+    tris = to_blender(geometry.triangles())                   # (T, 3, 3) at rest
+    return geometry, tris, rig_look.corner_weights(doc, blob), rig_look.joint_names(doc)
 
 
 def islands(rigged: str | Path) -> list[dict]:
     """Stray weights: for each bone, each patch of its weight that is cut off from a larger patch of it inside one
     connected piece of the mesh. -> [{"bone", "vertices", "centre", "lo", "hi", "main_vertices", "main_centre"}],
     largest first."""
-    doc, blob, tris, weights, names = _mesh(rigged)
+    _, tris, weights, names = _mesh(rigged)
     if not len(names):
         return []
     ids = weld(tris.reshape(-1, 3)).reshape(-1, 3)
@@ -219,7 +220,7 @@ def root_bones(doc: dict) -> set[str]:
 
 def holdings(rigged: str | Path) -> dict[str, dict]:
     """bone -> what it holds: the corners it is the strongest bone of (count, bounds, centre), or count 0."""
-    _, _, tris, weights, names = _mesh(rigged)
+    _, tris, weights, names = _mesh(rigged)
     strongest = weights.argmax(axis=2) if len(names) else np.zeros(tris.shape[:2], int)
     out = {}
     for k, bone in enumerate(names):
@@ -238,7 +239,8 @@ def corr(a: np.ndarray, b: np.ndarray) -> float | None:
 def motion(rigged: str | Path, spec: dict) -> dict[str, dict]:
     """clip -> {"parts": {bone: travel of the part it holds, mm, as fore_aft / up_down / across and where it is at
     its extremes}, "pairs": {"thigh": correlation of the left and right parts' fore-aft travel}, "ground": {...}}."""
-    doc, blob, rest, weights, names = _mesh(rigged)
+    geometry, rest, weights, names = _mesh(rigged)
+    doc, blob = geometry.doc, geometry.blob
     strongest = weights.argmax(axis=2) if len(names) else np.zeros(rest.shape[:2], int)
     ground = float(rest[..., 2].min())
     lying = resting(rest, triangle_nodes(doc))
@@ -249,7 +251,7 @@ def motion(rigged: str | Path, spec: dict) -> dict[str, dict]:
             continue
         keys = round(c["seconds"] * spec.get("fps", 30))
         times = np.linspace(0, c["seconds"], keys + 1)[:-1] if c.get("loop") else np.linspace(0, c["seconds"], keys + 1)
-        frames = [to_blender(skin.posed(rigged, clip, float(t)).tris) for t in times]
+        frames = [to_blender(geometry.triangles(clip, float(t))) for t in times]
         low = np.array([f[..., 2].min() for f in frames]) - ground
         deepest = frames[int(low.argmin())]
         corner = np.unravel_index(int(deepest[..., 2].argmin()), deepest.shape[:2])
@@ -394,7 +396,7 @@ def _at(p) -> str:
     return "(" + ", ".join(f"{float(v):+.2f}" for v in p) + ")"
 
 
-def text(rigged: str | Path, spec: dict, report: dict | None = None) -> str:
+def text(rigged: str | Path, spec: dict, report: dict | None = None, *, moves=None) -> str:
     """The readings as the lines a builder is given after a build that held its contract."""
     lines = []
     held = holdings(rigged)
@@ -424,7 +426,8 @@ def text(rigged: str | Path, spec: dict, report: dict | None = None) -> str:
             lines.append(f"  ...and {len(stray) - STRAY_SHOWN} smaller patches")
     else:
         lines.append("STRAY WEIGHTS: none found.")
-    moves = motion(rigged, spec)
+    if moves is None:
+        moves = motion(rigged, spec)
     if len(moves) > 1:
         # one clip beside another: a builder asked for a run "clearly bigger" than its walk delivered one whose
         # feet travelled less than the walk's, with each clip's own numbers in front of it and no line that put

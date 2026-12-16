@@ -541,6 +541,41 @@ def test_a_build_out_of_contract_says_by_how_much_and_can_be_kept_to_look_at(tmp
     assert not out.with_suffix(".candidate.glb").exists()
 
 
+@pytest.mark.parametrize("sunk", [False, True])
+def test_build_readings_match_independent_check_once_per_asset(tmp_path, capsys, monkeypatch, sunk):
+    source = write_glb(tmp_path / "figure.glb", FIGURE)
+    script, contract = tmp_path / "walk.py", tmp_path / "rig.json"
+    script.write_text(walk(-1, -0.05 if sunk else 0))
+    contract.write_text(json.dumps({**SPEC, "clips": {"walk": {"seconds": 1, "loop": True,
+                                                              "ground_drop_mm_max": 15}}}))
+    out, failed, readings = (tmp_path / n for n in ("out.glb", "failed.glb", "readings.txt"))
+    if sunk:
+        out.write_bytes(b"prior delivery")
+    checks, real_check = [], rig.check
+
+    def count(*args, **kwargs):
+        checks.append(1)
+        return real_check(*args, **kwargs)
+
+    monkeypatch.setattr(rig, "check", count)
+    common = ["--source", str(source), "--contract", str(contract)]
+    args = ["rig-build", *common, "--script", str(script), "--out", str(out), "--failed", str(failed),
+            "--readings-out", str(readings)]
+    assert cli.main(args) == int(sunk)
+    assert len(checks) == 1
+    if sunk:
+        assert out.read_bytes() == b"prior delivery"
+        assert not out.with_suffix(".report.json").exists()
+    asset = failed if sunk else out
+    assert "script_sha256" in json.loads(asset.with_suffix(".report.json").read_bytes())
+    capsys.readouterr()
+    assert cli.main(["rig-check", *common, "--rig", str(asset), "--readings"]) == int(sunk)
+    assert len(checks) == 2
+    assert readings.read_text(encoding="utf-8") == capsys.readouterr().out
+    assert cli.main(args) == 2  # refuse to overwrite the readings
+    assert len(checks) == 2
+
+
 def test_rig_info_and_named_views_from_the_command_line(tmp_path, capsys):
     source, out, _ = build(tmp_path, FIGURE, walk())
     spec = tmp_path / "rig.json"

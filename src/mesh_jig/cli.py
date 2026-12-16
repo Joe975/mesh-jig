@@ -57,7 +57,7 @@ def _atlas_args(sub) -> None:
     sub.add_argument("--paint", type=Path, help="textured contract: paint this plan first, then bind it")
 
 
-def rig_summary(report: dict, spec: dict, rigged: Path | None) -> list[str]:
+def rig_summary(report: dict, spec: dict, rigged: Path | None, *, moves=None) -> list[str]:
     """A rig build as a builder reads it: held or refused and why, each clip's numbers against its gates, and for a
     clip refused on stretch, where it stretched and which bone's weight pulled it (read from the GLB kept)."""
     issues = report.get('issues') or []
@@ -74,7 +74,8 @@ def rig_summary(report: dict, spec: dict, rigged: Path | None) -> list[str]:
     stretched = [str(i).split(':')[0] for i in issues if 'stretch' in str(i)]
     if stretched and rigged is not None:
         from . import rig_read
-        moves = rig_read.motion(rigged, spec)
+        if moves is None:
+            moves = rig_read.motion(rigged, spec)
         for clip in stretched:
             m = moves.get(clip) or {}
             for w in ((m.get('stretch') or {}).get('where') or [])[:3]:
@@ -82,6 +83,15 @@ def rig_summary(report: dict, spec: dict, rigged: Path | None) -> list[str]:
                              "surface " + (f"in the part {w['bones'][0]} holds, pulled by {w['bones'][1]}'s weight"
                                            if len(w['bones']) == 2 else 'inside ' + w['bones'][0]))
     return lines
+
+
+def rig_readings(asset, spec, report, *, moves=None):
+    from . import rig_read
+    issues = report.get('issues') or []
+    verdict = 'held' if not issues else f'{len(issues)} issue(s): ' + '; '.join(map(str, issues))
+    full = asset.with_suffix('.report.json')
+    return (f'CONTRACT: {verdict}\n' + rig_read.text(asset, spec, report, moves=moves)
+            + f'\n(the full report, every number the gates read: {full})\n')
 
 
 def cmd_rig(a) -> int:
@@ -113,6 +123,8 @@ def cmd_rig(a) -> int:
               f'failed GLB; its report says why)', file=sys.stderr)
         return 2
     if a.cmd == 'rig-build':
+        if a.readings_out and a.readings_out.exists():
+            raise ValueError(f'readings output already exists: {a.readings_out}')
         try:
             report = rig.build(a.source, a.script, spec, a.out, failed=a.failed)
         except rig.ContractError as e:
@@ -122,12 +134,26 @@ def cmd_rig(a) -> int:
                   'preview; the issues below say why)')
         # the verdict, a line a clip, and for a stretch refusal where it stretched; the report itself in a file:
         # its JSON on the screen hid the one line that mattered from builders who read the end of the output
-        kept = Path(a.out) if Path(a.out).is_file() else Path(a.failed) if a.failed and Path(a.failed).is_file() else None
-        print('\n'.join(rig_summary(report, spec, kept)))
+        # A failed rebuild can leave an older successful delivery in place.
+        kept = a.failed if report.get('issues') else a.out
+        if kept and not kept.is_file():
+            kept = None
+        moves = None
+        if kept and a.readings_out:
+            from . import rig_read
+            moves = rig_read.motion(kept, spec)
+        print('\n'.join(rig_summary(report, spec, kept, moves=moves)))
         if kept:
             full = kept.with_suffix('.report.json')
             full.write_text(json.dumps(report, indent=2), encoding='utf-8')
-            print(f'(the full report: {full})')
+            print(f'(the full report: {full.resolve()})')
+            if a.readings_out:
+                readings = rig_readings(kept, spec, report, moves=moves)
+                try:
+                    with a.readings_out.open('x', encoding='utf-8') as stream:
+                        stream.write(readings)
+                except OSError as error:
+                    raise ValueError(f'cannot write rig readings: {error}') from error
         else:
             print(json.dumps(report, indent=2))
         return 1 if report['issues'] else 0
@@ -136,13 +162,10 @@ def cmd_rig(a) -> int:
         if a.readings:
             # the verdict, the readings, and the full report in a file: its hundred lines of JSON on the screen
             # buried the readings a builder runs this for
-            from . import rig_read
             issues = report.get('issues') or []
-            print('CONTRACT: ' + ('held' if not issues else f'{len(issues)} issue(s): ' + '; '.join(map(str, issues))))
-            print(rig_read.text(a.rig, spec, report))
             full = Path(a.rig).with_suffix('.report.json')
             full.write_text(json.dumps(report, indent=2), encoding='utf-8')
-            print(f'(the full report, every number the gates read: {full})')
+            print(rig_readings(a.rig, spec, report), end='')
             return 1 if issues else 0
     elif a.views:
         from . import rig_look
@@ -1220,6 +1243,9 @@ def parser() -> argparse.ArgumentParser:
         if command == 'rig-build':
             s.add_argument('--script', type=Path, required=True)
             s.add_argument('--out', type=Path, required=True)
+            s.add_argument('--readings-out', type=Path, metavar='FILE',
+                           help='write motion readings to a new file using the build contract check, '
+                                'including a rejected rig kept with --failed')
             s.add_argument('--failed', type=Path,
                            help='where to leave a build that fails its contract, with its report beside it, to be '
                                 'looked at (rig-check --readings, rig-preview --views); without it such a build is deleted')

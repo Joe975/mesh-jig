@@ -347,9 +347,38 @@ def test_files_confine_writes_and_block_metric_reads(seed):
     (seed.attempts_dir / "a01").mkdir()
     (seed.attempts_dir / "a01" / "model.py").write_text("def build(): old", encoding="utf-8")
     assert "def build(): old" in files.call("read_file", {"path": "attempts/a01/model.py"})
-    said = " ".join(gauntlet.IMPLEMENTOR.split())
-    assert "The only files you can read are the model scripts and atlas plans under attempts/" in said
-    assert "there is no ledger or evaluation record to read" in said
+    said = gauntlet.implementor_prompt(seed)
+    assert "Read only the listed file types under attempts/" in said
+    assert "no ledger or evaluation record to read" in said
+    assert "ledger.md" not in json.dumps(files.schemas)
+
+
+@pytest.mark.parametrize("texture_from", ["script", "plan", None])
+def test_visual_builder_sees_only_relevant_files_in_prompt_and_schema(seed, texture_from):
+    seed.data["model"].update(textured=bool(texture_from), texture_from=texture_from or "plan")
+    inputs = []
+    respond = rounds([], plan=texture_from == "plan")
+
+    def chat(messages, schemas):
+        if schemas and len(messages) == 2:
+            inputs.append(json.dumps([messages, schemas]))
+        return respond(messages, schemas)
+
+    assert gauntlet.run(seed, chat, iterations=2, evaluate_fn=fake_eval, log=lambda s: None)["done"]
+    first, second = inputs
+    assert "Create attempts/a01/model.py" in first
+    assert "attempts/a02/model.py is supplied in full" in second
+    assert all(("atlas_plan.json" in prompt) == (texture_from == "plan") for prompt in inputs)
+    assert all("ledger.md" not in prompt for prompt in inputs)
+    assert "ledger.md" in json.dumps(agent.FILE_TOOLS)  # numeric tools unchanged
+
+
+def test_builder_files_distinguish_facial_binding_from_a_plan(seed):
+    seed.data["face_capabilities"] = {}
+    text = gauntlet.implementor_prompt(seed)
+    assert "face_bindings.json" in text and "bind_face" in text and "atlas_plan" not in text
+    seed.data["production"] = {}
+    assert "If you choose atlas or multiply" in gauntlet.implementor_prompt(seed)
 
 
 def test_the_review_brief_hands_a_reviewer_what_the_loops_own_reviewer_is_given(seed, capsys):
@@ -427,8 +456,8 @@ def test_from_round_two_the_opening_carries_the_previous_script_in_full(seed):
     assert result["done"] and len(openings) == 2
     first, second = openings[0].split("Round 1/2")[1], openings[1].split("Round 2/2")[1]
     assert "Create your first complete model." in first and "def build()" not in first
-    assert "Your previous script is already copied here and shown below, after the feedback. Revise it." in second
-    assert "attempts/a02/model.py, in full as it is on disk now (a copy of attempts/a01/model.py)" in second
+    assert "Revise the copy of attempts/a01/" in second
+    assert "attempts/a02/model.py, in full as it is on disk now" in second
     assert "def build(): return 'round 1'" in second
     assert "atlas_plan.json" not in second          # no plan in this project: none is named for the builder to seek
     assert second.index("Fix tail.") < second.index("def build(): return 'round 1'")
@@ -440,8 +469,8 @@ def test_the_opening_carries_a_plan_that_was_copied_in_and_only_names_a_script_t
     assert gauntlet.run(seed, rounds(openings, plan=True), iterations=2, evaluate_fn=fake_eval,
                         log=lambda s: None)["done"]
     second = openings[1].split("Round 2/2")[1]
-    assert "Your previous script and plan are already copied here and shown below, after the feedback. Revise them." in second
-    assert "attempts/a02/atlas_plan.json, in full as it is on disk now (a copy of attempts/a01/atlas_plan.json)" in second
+    assert "attempts/a02/atlas_plan.json is supplied in full" in second
+    assert "attempts/a02/atlas_plan.json, in full as it is on disk now" in second
     assert '\\"round\\": 1' in second
 
     root = seed.root.with_name("long")
