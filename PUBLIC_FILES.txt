@@ -492,6 +492,16 @@ showcase/explore-chicken-lady-luna-high-20261202/model-01.glb
 showcase/explore-chicken-lady-luna-high-20261202/outline-front.png
 showcase/explore-chicken-lady-luna-high-20261202/release.json
 showcase/explore-chicken-lady-luna-high-20261202/summary.json
+showcase/explore-chicken-lady-mistral-5-flash-high-20261218/README.md
+showcase/explore-chicken-lady-mistral-5-flash-high-20261218/model-01.glb
+showcase/explore-chicken-lady-mistral-5-flash-high-20261218/outline-front.png
+showcase/explore-chicken-lady-mistral-5-flash-high-20261218/release.json
+showcase/explore-chicken-lady-mistral-5-flash-high-20261218/summary.json
+showcase/explore-chicken-lady-mistral-5-nano-high-20261218/README.md
+showcase/explore-chicken-lady-mistral-5-nano-high-20261218/model-01.glb
+showcase/explore-chicken-lady-mistral-5-nano-high-20261218/outline-front.png
+showcase/explore-chicken-lady-mistral-5-nano-high-20261218/release.json
+showcase/explore-chicken-lady-mistral-5-nano-high-20261218/summary.json
 showcase/explore-chicken-lady-neon-high-20261202/README.md
 showcase/explore-chicken-lady-neon-high-20261202/animation-01.gif
 showcase/explore-chicken-lady-neon-high-20261202/model-01.glb
