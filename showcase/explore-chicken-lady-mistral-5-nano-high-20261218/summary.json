@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 0.115,
+    "kind": "reported"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "mistralai/mistral-5-nano",
+  "notes": [
+    "All five clips pass the native gates. The arm layers separate on the largest Flap strokes, and Flap ends 12.6 mm from its start pose."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5987
+  },
+  "schema_version": 1,
+  "scope": "One 5-evaluation run with its rig.",
+  "title": "Chicken Lady: Mistral 5 Nano High, API"
+}
