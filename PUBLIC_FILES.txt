@@ -266,6 +266,11 @@ showcase/explore-cat-flash-next-local-20261205/model-01.glb
 showcase/explore-cat-flash-next-local-20261205/outline-front.png
 showcase/explore-cat-flash-next-local-20261205/release.json
 showcase/explore-cat-flash-next-local-20261205/summary.json
+showcase/explore-cat-gemini-helium-high-2026-12-19/README.md
+showcase/explore-cat-gemini-helium-high-2026-12-19/model-01.glb
+showcase/explore-cat-gemini-helium-high-2026-12-19/outline-front.png
+showcase/explore-cat-gemini-helium-high-2026-12-19/release.json
+showcase/explore-cat-gemini-helium-high-2026-12-19/summary.json
 showcase/explore-cat-gpt-6-3-astra-high-20261212/README.md
 showcase/explore-cat-gpt-6-3-astra-high-20261212/model-01.glb
 showcase/explore-cat-gpt-6-3-astra-high-20261212/outline-front.png
@@ -1076,6 +1081,11 @@ showcase/explore-horse-flash-next-local-20261205/model-01.glb
 showcase/explore-horse-flash-next-local-20261205/outline-front.png
 showcase/explore-horse-flash-next-local-20261205/release.json
 showcase/explore-horse-flash-next-local-20261205/summary.json
+showcase/explore-horse-gemini-helium-high-2026-12-19/README.md
+showcase/explore-horse-gemini-helium-high-2026-12-19/model-01.glb
+showcase/explore-horse-gemini-helium-high-2026-12-19/outline-front.png
+showcase/explore-horse-gemini-helium-high-2026-12-19/release.json
+showcase/explore-horse-gemini-helium-high-2026-12-19/summary.json
 showcase/explore-horse-hydrogen-high-20261114/README.md
 showcase/explore-horse-hydrogen-high-20261114/model-01.glb
 showcase/explore-horse-hydrogen-high-20261114/release.json
