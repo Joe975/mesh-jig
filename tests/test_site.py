@@ -829,19 +829,23 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     assert len(budget_picks) == len(budgets)
     for pick in budget_picks:
         assert (pick['facts']['triangles'], pick['facts']['stages']['model']['triangle_limit']) == budgets[pick['src']]
-    # API runs on the five-clip contract whose rig brief asked for no loose-feather effect.
-    plain_api = {'showcase/explore-chicken-lady-mistral-5-flash-high-20261218/model-01.glb',
-                 'showcase/explore-chicken-lady-mistral-5-nano-high-20261218/model-01.glb'}
-    plain_api_picks = [pick for pick in picks if pick['src'] in plain_api]
-    assert len(plain_api_picks) == len(plain_api)
-    for pick in plain_api_picks:
-        assert pick['provider'] == 'Mistral' and pick['src'] in PUBLIC and pick['src'] not in tracks
+    # Five-clip rigs whose briefs did not request the separate loose-feather effect.
+    plain_rigs = {
+        'showcase/explore-chicken-lady-mistral-5-flash-high-20261218/model-01.glb': 'Mistral',
+        'showcase/explore-chicken-lady-mistral-5-nano-high-20261218/model-01.glb': 'Mistral',
+        'showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/model-01.glb': 'Google',
+    }
+    plain_picks = [pick for pick in picks if pick['src'] in plain_rigs]
+    assert {pick['src'] for pick in plain_picks} == set(plain_rigs)
+    for pick in plain_picks:
+        assert pick['provider'] == plain_rigs[pick['src']]
+        assert pick['src'] in PUBLIC and pick['src'] not in tracks
         assert pick['animated'] and pick['facts']['stages']['rig']['passed']
         clips = pick['facts']['stages']['clips']
         assert [clips[name]['metrics']['seconds'] for name in ('idle', 'walk', 'run', 'jump', 'flap')] == [2, 1, .7, 1.1, 1.8]
         assert set(clips) == {'idle', 'walk', 'run', 'jump', 'flap'}
     original_picks = [pick for pick in picks if pick['src'] not in budgets and pick['model'] not in local_names
-                      and '-api-repairs-20261207/' not in pick['src'] and pick['src'] not in plain_api]
+                      and '-api-repairs-20261207/' not in pick['src'] and pick['src'] not in plain_rigs]
     local_picks = [pick for pick in picks if pick['model'] in local_names]
     effect_picks = [*original_picks, *budget_picks]
     assert set(tracks) == {p['src'] for p in effect_picks}

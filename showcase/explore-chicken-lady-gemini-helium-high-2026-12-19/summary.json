@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Antigravity",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 1884.0
+  },
+  "model": "gemini-helium-high",
+  "notes": [
+    "The raised wing briefly covers the face in profile during flap. Runtime includes the first session, which stopped before scoring. The resumed run used the original script with vertex colours."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.6712
+  },
+  "schema_version": 1,
+  "scope": "One 5-evaluation run with its rig.",
+  "title": "Chicken Lady: Gemini Helium High, Antigravity"
+}
