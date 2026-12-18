@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 0.092,
+    "kind": "reported"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "mistralai/mistral-5-nano",
+  "notes": [
+    "All five clips pass the native gates. The reviewer kept the fifth build (0.736) over the numerically best third (0.744)."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7363
+  },
+  "schema_version": 1,
+  "scope": "One 5-evaluation run with its rig.",
+  "title": "Chunky cartoon horse: Mistral 5 Nano High, API"
+}
