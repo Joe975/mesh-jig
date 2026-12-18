@@ -467,6 +467,11 @@ showcase/explore-chicken-lady-feathers-20261204/image-10.png
 showcase/explore-chicken-lady-feathers-20261204/image-11.png
 showcase/explore-chicken-lady-feathers-20261204/release.json
 showcase/explore-chicken-lady-feathers-20261204/summary.json
+showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/README.md
+showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/model-01.glb
+showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/outline-front.png
+showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/release.json
+showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/summary.json
 showcase/explore-chicken-lady-haiku-api-repairs-20261207/README.md
 showcase/explore-chicken-lady-haiku-api-repairs-20261207/image-01.png
 showcase/explore-chicken-lady-haiku-api-repairs-20261207/model-01.glb
