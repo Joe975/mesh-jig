@@ -906,6 +906,18 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         assert section.count('class="glb-download" download>Download GLB') == 2
         picks = json.loads(html.unescape(re.search(r'data-explore="([^"]*)"', section).group(1)))
         picks = [pick for pick in picks if '-api-repairs-20261207/' not in pick['src']]
+        mistral = [pick for pick in picks if '-mistral-5-' in pick['src']]   # plain API runs, held below
+        picks = [pick for pick in picks if pick not in mistral]
+        if subject == 'tyrannosaurus-rex':
+            assert sorted(pick['model'] for pick in mistral) == ['Mistral 5 Flash High, API', 'Mistral 5 Nano High, API']
+            for pick in mistral:
+                with (ROOT / pick['src']).open('rb') as model:
+                    _, _, _, size, _ = struct.unpack('<4sIII4s', model.read(20))
+                    names = {animation['name'] for animation in json.loads(model.read(size))['animations']}
+                assert names == common | {action, attack}
+                assert pick['facts']['stages']['rig']['passed'] is True
+        else:
+            assert mistral == []
         sol_path = f'showcase/explore-{subject}-sol-run-20261205/model-01.glb'
         neon_path = (
             'showcase/explore-tyrannosaurus-rex-neon-native-20261205/model-01.glb'
