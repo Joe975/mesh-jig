@@ -517,6 +517,11 @@ showcase/explore-chicken-lady-mistral-5-nano-high-20261218/model-01.glb
 showcase/explore-chicken-lady-mistral-5-nano-high-20261218/outline-front.png
 showcase/explore-chicken-lady-mistral-5-nano-high-20261218/release.json
 showcase/explore-chicken-lady-mistral-5-nano-high-20261218/summary.json
+showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/README.md
+showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/model-01.glb
+showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/outline-front.png
+showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/release.json
+showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/summary.json
 showcase/explore-chicken-lady-neon-high-20261202/README.md
 showcase/explore-chicken-lady-neon-high-20261202/animation-01.gif
 showcase/explore-chicken-lady-neon-high-20261202/model-01.glb

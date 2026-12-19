@@ -834,6 +834,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
         'showcase/explore-chicken-lady-mistral-5-flash-high-20261218/model-01.glb': 'Mistral',
         'showcase/explore-chicken-lady-mistral-5-nano-high-20261218/model-01.glb': 'Mistral',
         'showcase/explore-chicken-lady-gemini-helium-high-2026-12-19/model-01.glb': 'Google',
+        'showcase/explore-chicken-lady-muse-glimmer-1-5-30b-int4-default-2026-12-19/model-01.glb': 'Meta',
     }
     plain_picks = [pick for pick in picks if pick['src'] in plain_rigs]
     assert {pick['src'] for pick in plain_picks} == set(plain_rigs)
