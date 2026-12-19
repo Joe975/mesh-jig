@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "API",
+  "effort": null,
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 5,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 6930.0
+  },
+  "model": "Muse-Glimmer-1.5-30B",
+  "notes": [
+    "All 21 rig submissions failed. The final rig passes idle, but the mesh stretches beyond the limit in walk, run and jump."
+  ],
+  "result": {
+    "gates_passed": 13,
+    "gates_total": 19,
+    "numeric_score": 0.5675
+  },
+  "schema_version": 1,
+  "scope": "One 5-evaluation run with its rig.",
+  "title": "Pirate cat: Muse Glimmer 1.5 30B INT4, API"
+}

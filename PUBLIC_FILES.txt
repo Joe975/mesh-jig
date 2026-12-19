@@ -295,6 +295,11 @@ showcase/explore-cat-muse-ember-high-20261117/model-01.glb
 showcase/explore-cat-muse-ember-high-20261117/model-02.glb
 showcase/explore-cat-muse-ember-high-20261117/release.json
 showcase/explore-cat-muse-ember-high-20261117/summary.json
+showcase/explore-cat-muse-glimmer-1-5-30b-int4-default-2026-12-19/README.md
+showcase/explore-cat-muse-glimmer-1-5-30b-int4-default-2026-12-19/model-01.glb
+showcase/explore-cat-muse-glimmer-1-5-30b-int4-default-2026-12-19/outline-front.png
+showcase/explore-cat-muse-glimmer-1-5-30b-int4-default-2026-12-19/release.json
+showcase/explore-cat-muse-glimmer-1-5-30b-int4-default-2026-12-19/summary.json
 showcase/explore-cat-neon-high-20261126/README.md
 showcase/explore-cat-neon-high-20261126/image-01.png
 showcase/explore-cat-neon-high-20261126/image-02.png
