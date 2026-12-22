@@ -447,13 +447,16 @@ def test_the_page_stays_light():
     cyborg = re.search(r'<section id="cyborg">.*?</section>', page, re.S)
     cyborg_section = cyborg.group(0) if cyborg else ''
     dinosaur_sections = re.findall(r'<section id="(?:tyrannosaurus-rex|triceratops)">.*?</section>', page, re.S)
-    other = page.replace(added, '').replace(cyborg_section, '')
+    mech = re.search(r'<section id="mech">.*?</section>', page, re.S).group(0)
+    other = page.replace(added, '').replace(cyborg_section, '').replace(mech, '')
     for section in dinosaur_sections:
         other = other.replace(section, '')
     assert len(dinosaur_sections) == 2
-    assert _shown_bytes(other, ROOT) < 50_000_000
-    # Both default GLBs now include all ten clips, and the T. rex includes articulated mouth detail.
-    assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 6_000_000
+    assert _shown_bytes(other, ROOT) < 46_500_000
+    # The mech opens on its best score, Opus 5.6 High: 6.5 MB with its atlas and four clips.
+    assert _shown_bytes(mech, ROOT) < 9_000_000
+    # Both opening GLBs include all ten clips; the T. rex opens on Opus 5.6 High (2.6 MB).
+    assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 6_500_000
     assert _shown_bytes(added, ROOT) < 15_000_000
     assert _shown_bytes(cyborg_section, ROOT) < 6_000_000
     assert _shown_bytes(page, ROOT) < 76_000_000
@@ -966,7 +969,10 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             expected.append((f'Claude {tier} 5.6 High, Claude Code',
                              f'showcase/explore-{subject}-{tier.lower()}56-high-20261223/model-01.glb'))
         assert sorted((pick['model'], pick['src'], *pick.get('linkAliases', [])) for pick in picks) == sorted(expected)
-        assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == sol_path
+        opening = sol_path
+        if subject == 'tyrannosaurus-rex':              # opens on its best score
+            opening = 'showcase/explore-tyrannosaurus-rex-opus56-high-20261223/model-01.glb'
+        assert re.search(r'<model-viewer[^>]+ src="([^"]+)"', section).group(1) == opening
         for pick in picks:
             assert 'clearing' not in pick['warning'].lower()
             assert pick['src'] in PUBLIC
