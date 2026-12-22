@@ -782,6 +782,11 @@ showcase/explore-cyborg-opus55-xhigh-claude-code-20261118/model-01.glb
 showcase/explore-cyborg-opus55-xhigh-claude-code-20261118/model-02.glb
 showcase/explore-cyborg-opus55-xhigh-claude-code-20261118/release.json
 showcase/explore-cyborg-opus55-xhigh-claude-code-20261118/summary.json
+showcase/explore-cyborg-opus56-high-20261222/README.md
+showcase/explore-cyborg-opus56-high-20261222/model-01.glb
+showcase/explore-cyborg-opus56-high-20261222/outline-front.png
+showcase/explore-cyborg-opus56-high-20261222/release.json
+showcase/explore-cyborg-opus56-high-20261222/summary.json
 showcase/explore-cyborg-qwen38-local-high-20261118/README.md
 showcase/explore-cyborg-qwen38-local-high-20261118/image-01.png
 showcase/explore-cyborg-qwen38-local-high-20261118/image-02.png
@@ -1164,6 +1169,11 @@ showcase/explore-horse-opus-high-gallop-20261115/image-01.png
 showcase/explore-horse-opus-high-gallop-20261115/model-01.glb
 showcase/explore-horse-opus-high-gallop-20261115/release.json
 showcase/explore-horse-opus-high-gallop-20261115/summary.json
+showcase/explore-horse-opus56-high-20261222/README.md
+showcase/explore-horse-opus56-high-20261222/model-01.glb
+showcase/explore-horse-opus56-high-20261222/outline-front.png
+showcase/explore-horse-opus56-high-20261222/release.json
+showcase/explore-horse-opus56-high-20261222/summary.json
 showcase/explore-horse-qwen38-local-high-20261118/README.md
 showcase/explore-horse-qwen38-local-high-20261118/image-01.png
 showcase/explore-horse-qwen38-local-high-20261118/image-02.png
