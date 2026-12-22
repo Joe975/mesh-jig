@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 9,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-opus-5-6",
+  "notes": [
+    "All eight clips pass. The skin is less wrinkled than drawn and a few dark dots sit on the lower lid. The grin is less curved than in the video, with gum showing at the corners, and toes slide a little in Run."
+  ],
+  "result": {
+    "gates_passed": 3,
+    "gates_total": 3,
+    "numeric_score": 0.7482
+  },
+  "schema_version": 1,
+  "scope": "One 9-evaluation run with its rig.",
+  "title": "Huge ugly head: Opus 5.6 High, Claude Code"
+}
