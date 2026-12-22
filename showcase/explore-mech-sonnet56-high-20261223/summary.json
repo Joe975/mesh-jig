@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 8,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All four clips pass, but raised legs push into the underside of the boiler: about 12 cm in Walk and 30 cm in Run. The paint is flat and dull, and the shoulders are smaller than drawn from above."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6735
+  },
+  "schema_version": 1,
+  "scope": "One 8-evaluation run with its rig.",
+  "title": "Steampunk mech: Sonnet 5.6 High, Claude Code"
+}
