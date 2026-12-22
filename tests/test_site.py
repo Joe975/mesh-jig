@@ -635,7 +635,8 @@ def test_caterpillar_models_use_the_approved_reference_for_both_native_clips():
     page = PAGE.read_text(encoding='utf-8')
     section = page.split('<section id="caterpillar">', 1)[1].split('</section>', 1)[0]
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
-    expected = {'Gemini 4 Neon High, Antigravity, 25 Nov', 'Qwen4-35B-A3B, local'}
+    expected = {'Gemini 4 Neon High, Antigravity, 25 Nov', 'Qwen4-35B-A3B, local',
+                'Opus 5.6 High, Claude Code', 'Sonnet 5.6 High, Claude Code'}
     referenced = [pick for pick in picks if pick.get('motionRefs')]
     assert {pick['model'] for pick in referenced} == expected
     assert len(referenced) == len(expected)
