@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 15,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All six clips pass. The muscles are smoother than drawn and the artificial fingers are blocky. In Punch the fist closes but the thumb hangs down."
+  ],
+  "result": {
+    "gates_passed": 2,
+    "gates_total": 2,
+    "numeric_score": 0.6564
+  },
+  "schema_version": 1,
+  "scope": "One 15-evaluation run with its rig.",
+  "title": "Hulking cyborg: Sonnet 5.6 High, Claude Code, cyborg"
+}
