@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 11,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All ten clips pass. The hide is smooth, with painted bands in place of skin folds, a round sand-coloured belly and simple arms. The legs are separate pieces set into the body, Dodge is small, and ChargeAim ends away from the rest pose."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7009
+  },
+  "schema_version": 1,
+  "scope": "One 11-evaluation run with its rig.",
+  "title": "Tyrannosaurus rex: Claude Sonnet 5.6 High, Claude Code"
+}

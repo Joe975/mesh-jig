@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 14,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All ten clips pass. The hide colour breaks into hard-edged patches, the brow horns look short from three-quarter, and the frill edge sits low behind the head. Feet slide slightly in Walk and Run, and Dodge is small."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7024
+  },
+  "schema_version": 1,
+  "scope": "One 14-evaluation run with its rig.",
+  "title": "Triceratops: Claude Sonnet 5.6 High, Claude Code"
+}
