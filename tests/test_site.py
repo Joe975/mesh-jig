@@ -824,7 +824,9 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
     local_names.add('Qwen3.8 Flash Next, local')
     local_names.add('Qwen4-35B-A3B, local IQ4_XS (high)')
     budgets = {'showcase/explore-chicken-lady-astra-high-10k-20261210/model-01.glb': (9914, 10000),
-               'showcase/explore-chicken-lady-astra63-high-20k-20261212/model-01.glb': (19668, 20000)}
+               'showcase/explore-chicken-lady-astra63-high-20k-20261212/model-01.glb': (19668, 20000),
+               'showcase/explore-chicken-lady-opus56-high-10k-20261222/model-01.glb': (9964, 10000),
+               'showcase/explore-chicken-lady-sonnet56-high-10k-20261222/model-01.glb': (9916, 10000)}
     budget_picks = [pick for pick in picks if pick['src'] in budgets]
     assert len(budget_picks) == len(budgets)
     for pick in budget_picks:
@@ -873,7 +875,7 @@ def test_chicken_lady_feathers_play_inside_each_native_viewer():
         expected = {'idle', 'walk', 'run', 'jump', 'flap'}
         if dialogue:
             expected.add('talk')
-            assert pick['toon']['selected'] == 'ink'
+            assert pick['toon']['selected'] == ('cel' if '56-high-10k-' in pick['src'] else 'ink')
             assert {p['kind'] for p in pick['toon']['looks']} == {'cel','wash','ink'}
             assert pick['facts']['triangles'] <= 60000
             assert set(pick['motionRefs']) == {'talk'}

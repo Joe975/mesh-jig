@@ -539,6 +539,12 @@ showcase/explore-chicken-lady-opus-high-20261202/model-01.glb
 showcase/explore-chicken-lady-opus-high-20261202/outline-front.png
 showcase/explore-chicken-lady-opus-high-20261202/release.json
 showcase/explore-chicken-lady-opus-high-20261202/summary.json
+showcase/explore-chicken-lady-opus56-high-10k-20261222/README.md
+showcase/explore-chicken-lady-opus56-high-10k-20261222/image-01.png
+showcase/explore-chicken-lady-opus56-high-10k-20261222/model-01.glb
+showcase/explore-chicken-lady-opus56-high-10k-20261222/outline-front.png
+showcase/explore-chicken-lady-opus56-high-10k-20261222/release.json
+showcase/explore-chicken-lady-opus56-high-10k-20261222/summary.json
 showcase/explore-chicken-lady-qwen4-35b-high-local-20261205/README.md
 showcase/explore-chicken-lady-qwen4-35b-high-local-20261205/animation-01.gif
 showcase/explore-chicken-lady-qwen4-35b-high-local-20261205/image-01.png
@@ -611,6 +617,12 @@ showcase/explore-chicken-lady-sonnet-high-20261202/model-01.glb
 showcase/explore-chicken-lady-sonnet-high-20261202/outline-front.png
 showcase/explore-chicken-lady-sonnet-high-20261202/release.json
 showcase/explore-chicken-lady-sonnet-high-20261202/summary.json
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/README.md
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/image-01.png
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/model-01.glb
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/outline-front.png
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/release.json
+showcase/explore-chicken-lady-sonnet56-high-10k-20261222/summary.json
 showcase/explore-chicken-lady-terra-high-20261202/README.md
 showcase/explore-chicken-lady-terra-high-20261202/animation-01.gif
 showcase/explore-chicken-lady-terra-high-20261202/model-01.glb
