@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 8,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 3726.0
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All five clips pass. Picked by eye over its numeric best (0.6489) for its face. The mouth lining stays attached with 267 to 293 mm of depth. Smile and wink is the weakest clip: the closed eye has no crease and the smile is flatter than in the video. The wings are narrower from the side than painted, the freckles are blocky and the throat pleats are faint."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6456
+  },
+  "schema_version": 1,
+  "scope": "One 8-evaluation run with its rig.",
+  "title": "Swallowtail Orchard: Sonnet 5.6 High, Claude Code"
+}
