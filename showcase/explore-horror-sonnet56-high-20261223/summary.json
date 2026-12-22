@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 12,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "Missed the resemblance gate: 0.380 against a 0.4 minimum. Both clips pass the rig checks. The head shows flat patches at the temples and a stuck-on nose, the limbs are thin and straight, and the head bobs in Sprint."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 1,
+    "numeric_score": 0.5315
+  },
+  "schema_version": 1,
+  "scope": "One 12-evaluation run with its rig.",
+  "title": "Six-limbed horror: Sonnet 5.6 High, Claude Code"
+}

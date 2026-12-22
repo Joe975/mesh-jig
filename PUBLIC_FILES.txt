@@ -1050,6 +1050,11 @@ showcase/explore-horror-sol62-high-20261118/model-01.glb
 showcase/explore-horror-sol62-high-20261118/model-02.glb
 showcase/explore-horror-sol62-high-20261118/release.json
 showcase/explore-horror-sol62-high-20261118/summary.json
+showcase/explore-horror-sonnet56-high-20261223/README.md
+showcase/explore-horror-sonnet56-high-20261223/model-01.glb
+showcase/explore-horror-sonnet56-high-20261223/outline-front.png
+showcase/explore-horror-sonnet56-high-20261223/release.json
+showcase/explore-horror-sonnet56-high-20261223/summary.json
 showcase/explore-horror-textured-astra-20261109/README.md
 showcase/explore-horror-textured-astra-20261109/image-01.png
 showcase/explore-horror-textured-astra-20261109/model-01.glb
@@ -1775,6 +1780,11 @@ showcase/explore-triceratops-opus-high-20261208/model-01.glb
 showcase/explore-triceratops-opus-high-20261208/outline-front.png
 showcase/explore-triceratops-opus-high-20261208/release.json
 showcase/explore-triceratops-opus-high-20261208/summary.json
+showcase/explore-triceratops-opus56-high-20261223/README.md
+showcase/explore-triceratops-opus56-high-20261223/model-01.glb
+showcase/explore-triceratops-opus56-high-20261223/outline-front.png
+showcase/explore-triceratops-opus56-high-20261223/release.json
+showcase/explore-triceratops-opus56-high-20261223/summary.json
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/README.md
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/image-01.png
 showcase/explore-triceratops-qwen4-35b-unsteered-20261207/model-01.glb

@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 16,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-opus-5-6",
+  "notes": [
+    "All ten clips pass. The legs are thick columns with little knee or hock, the skin lacks the drawn fine wrinkles, and the brow horns look short from three-quarter. The mouth does not open."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7279
+  },
+  "schema_version": 1,
+  "scope": "One 16-evaluation run with its rig.",
+  "title": "Triceratops: Claude Opus 5.6 High, Claude Code"
+}
