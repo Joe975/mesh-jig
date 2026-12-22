@@ -343,6 +343,11 @@ showcase/explore-cat-opus-5-6-medium-20261222/model-01.glb
 showcase/explore-cat-opus-5-6-medium-20261222/outline-front.png
 showcase/explore-cat-opus-5-6-medium-20261222/release.json
 showcase/explore-cat-opus-5-6-medium-20261222/summary.json
+showcase/explore-cat-opus-5-6-medium-20261223/README.md
+showcase/explore-cat-opus-5-6-medium-20261223/model-01.glb
+showcase/explore-cat-opus-5-6-medium-20261223/outline-front.png
+showcase/explore-cat-opus-5-6-medium-20261223/release.json
+showcase/explore-cat-opus-5-6-medium-20261223/summary.json
 showcase/explore-cat-opus56-high-20261223/README.md
 showcase/explore-cat-opus56-high-20261223/model-01.glb
 showcase/explore-cat-opus56-high-20261223/outline-front.png
