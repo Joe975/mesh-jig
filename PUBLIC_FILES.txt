@@ -1022,6 +1022,11 @@ showcase/explore-horror-openai-20261110/model-07.glb
 showcase/explore-horror-openai-20261110/model-08.glb
 showcase/explore-horror-openai-20261110/release.json
 showcase/explore-horror-openai-20261110/summary.json
+showcase/explore-horror-opus56-high-20261223/README.md
+showcase/explore-horror-opus56-high-20261223/model-01.glb
+showcase/explore-horror-opus56-high-20261223/outline-front.png
+showcase/explore-horror-opus56-high-20261223/release.json
+showcase/explore-horror-opus56-high-20261223/summary.json
 showcase/explore-horror-qwen-local-20261110/README.md
 showcase/explore-horror-qwen-local-20261110/image-01.png
 showcase/explore-horror-qwen-local-20261110/image-02.png
@@ -1379,6 +1384,11 @@ showcase/explore-mech-luna-high-20261112/model-01.glb
 showcase/explore-mech-luna-high-20261112/model-02.glb
 showcase/explore-mech-luna-high-20261112/release.json
 showcase/explore-mech-luna-high-20261112/summary.json
+showcase/explore-mech-opus56-high-20261223/README.md
+showcase/explore-mech-opus56-high-20261223/model-01.glb
+showcase/explore-mech-opus56-high-20261223/outline-front.png
+showcase/explore-mech-opus56-high-20261223/release.json
+showcase/explore-mech-opus56-high-20261223/summary.json
 showcase/explore-mech-qwen4-35b-local-20261205/README.md
 showcase/explore-mech-qwen4-35b-local-20261205/animation-01.gif
 showcase/explore-mech-qwen4-35b-local-20261205/image-01.png
@@ -1402,6 +1412,11 @@ showcase/explore-mech-sol62-high-20261118/model-01.glb
 showcase/explore-mech-sol62-high-20261118/model-02.glb
 showcase/explore-mech-sol62-high-20261118/release.json
 showcase/explore-mech-sol62-high-20261118/summary.json
+showcase/explore-mech-sonnet56-high-20261223/README.md
+showcase/explore-mech-sonnet56-high-20261223/model-01.glb
+showcase/explore-mech-sonnet56-high-20261223/outline-front.png
+showcase/explore-mech-sonnet56-high-20261223/release.json
+showcase/explore-mech-sonnet56-high-20261223/summary.json
 showcase/explore-mech-terra-high-20261112/README.md
 showcase/explore-mech-terra-high-20261112/image-01.png
 showcase/explore-mech-terra-high-20261112/model-01.glb
