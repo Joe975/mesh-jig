@@ -403,6 +403,11 @@ showcase/explore-caterpillar-neon-high-20261125/model-01.glb
 showcase/explore-caterpillar-neon-high-20261125/model-02.glb
 showcase/explore-caterpillar-neon-high-20261125/release.json
 showcase/explore-caterpillar-neon-high-20261125/summary.json
+showcase/explore-caterpillar-opus56-high-20261223/README.md
+showcase/explore-caterpillar-opus56-high-20261223/model-01.glb
+showcase/explore-caterpillar-opus56-high-20261223/outline-front.png
+showcase/explore-caterpillar-opus56-high-20261223/release.json
+showcase/explore-caterpillar-opus56-high-20261223/summary.json
 showcase/explore-caterpillar-qwen4-35b-local-20261205/README.md
 showcase/explore-caterpillar-qwen4-35b-local-20261205/animation-01.gif
 showcase/explore-caterpillar-qwen4-35b-local-20261205/image-01.png
@@ -419,6 +424,11 @@ showcase/explore-caterpillar-sol62-high-20261118/model-01.glb
 showcase/explore-caterpillar-sol62-high-20261118/model-02.glb
 showcase/explore-caterpillar-sol62-high-20261118/release.json
 showcase/explore-caterpillar-sol62-high-20261118/summary.json
+showcase/explore-caterpillar-sonnet56-high-20261223/README.md
+showcase/explore-caterpillar-sonnet56-high-20261223/model-01.glb
+showcase/explore-caterpillar-sonnet56-high-20261223/outline-front.png
+showcase/explore-caterpillar-sonnet56-high-20261223/release.json
+showcase/explore-caterpillar-sonnet56-high-20261223/summary.json
 showcase/explore-caterpillar/README.md
 showcase/explore-caterpillar/model-01.glb
 showcase/explore-caterpillar/model-02.glb

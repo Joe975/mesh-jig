@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 10,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "Both clips pass, under a 60,000-triangle cap (some older entries had 32,000). Picked by eye over its numeric best (0.5838). The fronds have saw-toothed edges and stand up like two ears from the front, and the face is flatter and more purple than drawn. Late in each stride the body floats up to 1.7 cm and the last feet slide."
+  ],
+  "result": {
+    "gates_passed": 1,
+    "gates_total": 1,
+    "numeric_score": 0.5806
+  },
+  "schema_version": 1,
+  "scope": "One 10-evaluation run with its rig.",
+  "title": "Three-eyed caterpillar: Sonnet 5.6 High, Claude Code"
+}
