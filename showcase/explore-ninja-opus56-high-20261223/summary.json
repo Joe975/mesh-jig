@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 10,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-opus-5-6",
+  "notes": [
+    "All five clips pass. The thin blade nearly disappears edge-on, and Attack ends with the sword drawn. Feet slide slightly in Walk, and a sliver of sleeve shows at the vest edge when the arms swing back."
+  ],
+  "result": {
+    "gates_passed": 3,
+    "gates_total": 3,
+    "numeric_score": 0.725
+  },
+  "schema_version": 1,
+  "scope": "One 10-evaluation run with its rig.",
+  "title": "Ninja: Opus 5.6 High, Claude Code"
+}

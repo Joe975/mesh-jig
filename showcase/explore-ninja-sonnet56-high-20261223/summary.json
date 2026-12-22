@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 16,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": null
+  },
+  "model": "claude-sonnet-5-6",
+  "notes": [
+    "All five clips pass. The hood is rounder and the face flatter than drawn. The thin blade nearly disappears mid-cut, Attack ends with the sword drawn, Jump is a hop with raised arms, and feet slide slightly in Walk."
+  ],
+  "result": {
+    "gates_passed": 3,
+    "gates_total": 3,
+    "numeric_score": 0.7037
+  },
+  "schema_version": 1,
+  "scope": "One 16-evaluation run with its rig.",
+  "title": "Ninja: Sonnet 5.6 High, Claude Code"
+}
