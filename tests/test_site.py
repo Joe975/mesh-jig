@@ -249,9 +249,11 @@ def test_swordsman_shows_the_shared_reference_tier_builds():
     assert f'<img class="sheet" src="{sheet}" width="1536" height="2096"' in section and sheet in PUBLIC
     picks = json.loads(html.unescape(re.search(r'data-explore="([^"]+)"', section)[1]))
     expected = [  # model, cap, score, best, evaluations, triangles, minutes, approximate
+        ('Opus 5.6 High, Claude Code (50k)', 50000, .7733, .7798, 10, 49548, 91.1, False),
         ('Gemini 4 Neon High, Antigravity CLI (25k)', 25000, .7637, .7637, 30, 16624, 296, False),
         ('Gemini 4 Neon High, Antigravity CLI (50k)', 50000, .7594, .7594, 30, 41856, 375, False),
         ('Gemini 4 Neon High, Antigravity CLI (10k)', 10000, .7435, .7435, 23, 9368, 273, False),
+        ('Sonnet 5.6 High, Claude Code (50k)', 50000, .7426, .7426, 12, 48176, 94.2, False),
         ('Opus 5.5 High, Claude Code (50k)', 50000, .724, .724, 21, 46114, 520, True),
         ('GPT-6.2 Astra High, Codex CLI (50k)', 50000, .7169, .7243, 15, 24680, 230, True),
         ('GPT-6.2 Astra High, Codex CLI (25k)', 25000, .7123, .7131, 17, 21032, 210, True),
@@ -283,7 +285,7 @@ def test_swordsman_shows_the_shared_reference_tier_builds():
         length = struct.unpack_from('<I', raw, 12)[0]
         assert [a['name'] for a in json.loads(raw[20:20 + length])['animations']] == names
         assert 'Sampled checks do not certify clearance' in pick['warning']
-    assert 'Nine builds from three subscription drivers' in section
+    assert 'Eleven builds from three subscription drivers' in section
     for slug in ('explore-anime-swordsman-sol-high-20261126', 'explore-anime-swordsman-astra-high-20261126',
                  'explore-anime-swordsman-qwen4-35b-local-20261205'):
         # Replaced in the gallery; the sealed packages stay in the repository.

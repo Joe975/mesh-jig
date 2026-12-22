@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 6,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 2340.0
+  },
+  "model": "claude-opus-5-6",
+  "notes": [
+    "All three clips pass, in one file. The motion follows a text brief, with no video. Planted fingers slide a little in the stagger and more at touchdown in the sprint, the hips stay level with the shoulders instead of rising behind, and the head swings from side to side. The chin is paler than drawn."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7033
+  },
+  "schema_version": 1,
+  "scope": "One 6-evaluation run with its rig.",
+  "title": "Skeletal Steve: Opus 5.6 High, Claude Code"
+}
