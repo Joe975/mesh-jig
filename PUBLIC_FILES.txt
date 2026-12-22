@@ -159,6 +159,11 @@ showcase/explore-anime-swordsman-opus55-high-50k-20261210/model-01.glb
 showcase/explore-anime-swordsman-opus55-high-50k-20261210/outline-front.png
 showcase/explore-anime-swordsman-opus55-high-50k-20261210/release.json
 showcase/explore-anime-swordsman-opus55-high-50k-20261210/summary.json
+showcase/explore-anime-swordsman-opus56-high-20261223/README.md
+showcase/explore-anime-swordsman-opus56-high-20261223/model-01.glb
+showcase/explore-anime-swordsman-opus56-high-20261223/outline-front.png
+showcase/explore-anime-swordsman-opus56-high-20261223/release.json
+showcase/explore-anime-swordsman-opus56-high-20261223/summary.json
 showcase/explore-anime-swordsman-qwen38-local-high-20261119/README.md
 showcase/explore-anime-swordsman-qwen38-local-high-20261119/image-01.png
 showcase/explore-anime-swordsman-qwen38-local-high-20261119/image-02.png
@@ -196,6 +201,11 @@ showcase/explore-anime-swordsman-sol62-high-20261118/model-03.glb
 showcase/explore-anime-swordsman-sol62-high-20261118/model-04.glb
 showcase/explore-anime-swordsman-sol62-high-20261118/release.json
 showcase/explore-anime-swordsman-sol62-high-20261118/summary.json
+showcase/explore-anime-swordsman-sonnet56-high-20261223/README.md
+showcase/explore-anime-swordsman-sonnet56-high-20261223/model-01.glb
+showcase/explore-anime-swordsman-sonnet56-high-20261223/outline-front.png
+showcase/explore-anime-swordsman-sonnet56-high-20261223/release.json
+showcase/explore-anime-swordsman-sonnet56-high-20261223/summary.json
 showcase/explore-cannon-gunship-astra-high-20261113/README.md
 showcase/explore-cannon-gunship-astra-high-20261113/image-01.png
 showcase/explore-cannon-gunship-astra-high-20261113/image-02.png
@@ -1597,6 +1607,11 @@ showcase/explore-skeletal-steve-opus-5-5-high-20261123/model-01.glb
 showcase/explore-skeletal-steve-opus-5-5-high-20261123/model-02.glb
 showcase/explore-skeletal-steve-opus-5-5-high-20261123/release.json
 showcase/explore-skeletal-steve-opus-5-5-high-20261123/summary.json
+showcase/explore-skeletal-steve-opus56-high-20261223/README.md
+showcase/explore-skeletal-steve-opus56-high-20261223/model-01.glb
+showcase/explore-skeletal-steve-opus56-high-20261223/outline-front.png
+showcase/explore-skeletal-steve-opus56-high-20261223/release.json
+showcase/explore-skeletal-steve-opus56-high-20261223/summary.json
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/README.md
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/animation-01.gif
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/image-01.png
@@ -1607,6 +1622,11 @@ showcase/explore-skeletal-steve-qwen4-35b-local-20261205/model-01.glb
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/outline-front.png
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/release.json
 showcase/explore-skeletal-steve-qwen4-35b-local-20261205/summary.json
+showcase/explore-skeletal-steve-sonnet56-high-20261223/README.md
+showcase/explore-skeletal-steve-sonnet56-high-20261223/model-01.glb
+showcase/explore-skeletal-steve-sonnet56-high-20261223/outline-front.png
+showcase/explore-skeletal-steve-sonnet56-high-20261223/release.json
+showcase/explore-skeletal-steve-sonnet56-high-20261223/summary.json
 showcase/explore-sky-whale-hydrogen-high-20261115/README.md
 showcase/explore-sky-whale-hydrogen-high-20261115/image-01.png
 showcase/explore-sky-whale-hydrogen-high-20261115/model-01.glb
