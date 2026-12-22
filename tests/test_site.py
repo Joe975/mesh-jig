@@ -33,7 +33,8 @@ def test_cloud_canyon_reuses_gallery_glbs_and_umami_property():
     roster = json.loads((scene / 'flock.json').read_text(encoding='utf-8'))
     assert len(roster) == 10
     local_names = {'Qwen4-35B-A3B, local', 'Qwen3.8 Flash Next, local'}
-    flock_picks = [pick for pick in picks if pick['model'] not in local_names]
+    later = {'Opus 5.6 High, Claude Code', 'Sonnet 5.6 High, Claude Code'}     # the flock is a reviewed ten
+    flock_picks = [pick for pick in picks if pick['model'] not in local_names | later]
     assert {member['src'] for member in roster} == {'../' + pick['src'] for pick in flock_picks}
     assert all((ROOT / member['src'][3:]).is_file() for member in roster)
     cloud_data = json.loads((scene / 'clouds.json').read_text(encoding='utf-8'))
@@ -728,10 +729,10 @@ def test_swallowtail_gallery_maps_each_clip_in_native_order():
     assert 'Full-gape cavity attachment' in terra['warning']
     haiku, = [pick for pick in picks if 'Haiku' in pick['model']]
     assert 'Experimental diagnostic' in haiku['warning'] and 'no feed clip' in haiku['warning']
-    for name in ('Fable', 'Opus', 'Sonnet'):
+    for name in ('Fable 5.2', 'Opus 5.5', 'Sonnet 5.5', 'Opus 5.6', 'Sonnet 5.6'):
         built, = [pick for pick in picks if name in pick['model']]
         assert built['clipLabels'] == list(clips)
-    sonnet, = [pick for pick in picks if 'Sonnet' in pick['model']]
+    sonnet, = [pick for pick in picks if 'Sonnet 5.5' in pick['model']]
     assert sonnet['facts']['triangles'] == 21351
 
 
