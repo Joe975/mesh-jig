@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "Claude Code",
+  "effort": "xhigh",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 7,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 8778.0
+  },
+  "model": "claude-opus-5-6",
+  "notes": [
+    "One clip: draw, dash and slash. The right shoulder folds for a moment in mid-slash, which shows in slow motion. The right paw presses into the vest as it grips the hilt."
+  ],
+  "result": {
+    "gates_passed": 19,
+    "gates_total": 19,
+    "numeric_score": 0.749
+  },
+  "schema_version": 1,
+  "scope": "One 7-evaluation run with its rig.",
+  "title": "Pirate cat: Opus 5.6 xhigh, Claude Code Cloud, sword"
+}
