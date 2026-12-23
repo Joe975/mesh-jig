@@ -353,6 +353,11 @@ showcase/explore-cat-opus56-high-20261223/model-01.glb
 showcase/explore-cat-opus56-high-20261223/outline-front.png
 showcase/explore-cat-opus56-high-20261223/release.json
 showcase/explore-cat-opus56-high-20261223/summary.json
+showcase/explore-cat-opus56-xhigh-sword-20261223/README.md
+showcase/explore-cat-opus56-xhigh-sword-20261223/model-01.glb
+showcase/explore-cat-opus56-xhigh-sword-20261223/outline-front.png
+showcase/explore-cat-opus56-xhigh-sword-20261223/release.json
+showcase/explore-cat-opus56-xhigh-sword-20261223/summary.json
 showcase/explore-cat-qwen4-35b-local-20261205/README.md
 showcase/explore-cat-qwen4-35b-local-20261205/animation-01.gif
 showcase/explore-cat-qwen4-35b-local-20261205/image-01.png
