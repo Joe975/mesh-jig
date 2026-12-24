@@ -684,6 +684,16 @@ showcase/explore-cyber-shepherd-astra-video-20261224/model-01.glb
 showcase/explore-cyber-shepherd-astra-video-20261224/outline-front.png
 showcase/explore-cyber-shepherd-astra-video-20261224/release.json
 showcase/explore-cyber-shepherd-astra-video-20261224/summary.json
+showcase/explore-cyber-shepherd-opus56-text-20261224/README.md
+showcase/explore-cyber-shepherd-opus56-text-20261224/model-01.glb
+showcase/explore-cyber-shepherd-opus56-text-20261224/outline-front.png
+showcase/explore-cyber-shepherd-opus56-text-20261224/release.json
+showcase/explore-cyber-shepherd-opus56-text-20261224/summary.json
+showcase/explore-cyber-shepherd-opus56-video-20261224/README.md
+showcase/explore-cyber-shepherd-opus56-video-20261224/model-01.glb
+showcase/explore-cyber-shepherd-opus56-video-20261224/outline-front.png
+showcase/explore-cyber-shepherd-opus56-video-20261224/release.json
+showcase/explore-cyber-shepherd-opus56-video-20261224/summary.json
 showcase/explore-cyborg-astra-high-20261115/README.md
 showcase/explore-cyborg-astra-high-20261115/image-01.png
 showcase/explore-cyborg-astra-high-20261115/image-02.png

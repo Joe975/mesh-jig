@@ -457,7 +457,9 @@ def test_the_page_stays_light():
     portrait = 'src="showcase/reference-cyber-shepherd/image-02.png"'
     assert other.count(portrait) == 1
     other = other.replace(shepherd, '').replace(portrait, '')
-    assert _shown_bytes(shepherd + portrait, ROOT) < 9_500_000
+    # The top-scoring Opus model includes a 4K atlas and ten clips (21.7 MB).
+    shepherd_bytes = _shown_bytes(shepherd + portrait, ROOT)
+    assert shepherd_bytes < 25_000_000
     assert _shown_bytes(other, ROOT) < 46_500_000
     # The mech opens on its best score, Opus 5.6 High: 6.5 MB with its atlas and four clips.
     assert _shown_bytes(mech, ROOT) < 9_000_000
@@ -465,7 +467,9 @@ def test_the_page_stays_light():
     assert _shown_bytes(''.join(dinosaur_sections), ROOT) < 6_500_000
     assert _shown_bytes(added, ROOT) < 15_000_000
     assert _shown_bytes(cyborg_section, ROOT) < 6_000_000
-    assert _shown_bytes(page, ROOT) < 76_000_000
+    total = _shown_bytes(page, ROOT)
+    assert total - shepherd_bytes < 66_500_000
+    assert total < 91_500_000
 
 
 def test_gallery_byte_accounting_counts_only_shown_assets(tmp_path):
