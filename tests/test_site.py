@@ -452,6 +452,12 @@ def test_the_page_stays_light():
     for section in dinosaur_sections:
         other = other.replace(section, '')
     assert len(dinosaur_sections) == 2
+    # Count the shepherd's opening model, sheet and navigation portrait together.
+    shepherd = re.search(r'<section id="cyber-shepherd">.*?</section>', page, re.S).group(0)
+    portrait = 'src="showcase/reference-cyber-shepherd/image-02.png"'
+    assert other.count(portrait) == 1
+    other = other.replace(shepherd, '').replace(portrait, '')
+    assert _shown_bytes(shepherd + portrait, ROOT) < 9_500_000
     assert _shown_bytes(other, ROOT) < 46_500_000
     # The mech opens on its best score, Opus 5.6 High: 6.5 MB with its atlas and four clips.
     assert _shown_bytes(mech, ROOT) < 9_000_000
