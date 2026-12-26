@@ -975,6 +975,9 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
             for effort in ('low', 'medium', 'high'):    # the 12 Dec Neon effort sweep, 10k quads with PBR maps
                 expected.append((f'Gemini 4 Neon {effort.capitalize()}, Antigravity, 10k PBR, 12 Dec',
                                  f'showcase/explore-tyrannosaurus-rex-gemini-4-neon-{effort}-20261212/model-01.glb'))
+        if subject == 'triceratops':                    # Neon High again, 10k quads with PBR maps
+            expected.append(('Gemini 4 Neon High, Antigravity, 10k PBR, 26 Dec',
+                             'showcase/explore-triceratops-gemini-4-neon-high-20261226/model-01.glb'))
         for tier in ('Opus', 'Sonnet'):
             expected.append((f'Claude {tier} 5.6 High, Claude Code',
                              f'showcase/explore-{subject}-{tier.lower()}56-high-20261223/model-01.glb'))
