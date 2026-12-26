@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 26.71,
+    "kind": "reported"
+  },
+  "driver": "Antigravity",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 26,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 10500.0
+  },
+  "model": "gemini-4-neon",
+  "notes": [
+    "Patience 3 with three ideation resets; modelling stopped on its plateau. Normal and ORM maps, made with Nano Banana outside the run, were applied after modelling. All ten clips are native. The painted skin is plainer than the 5 Dec Neon build and the brow is mild. In Head Toss and Recoil the frill folds flat onto the back. Cost is the API list-price equivalent of a subscription run."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.7108
+  },
+  "schema_version": 1,
+  "scope": "One 26-evaluation run with its rig.",
+  "title": "Triceratops: Gemini 4 Neon High, Antigravity, 10k PBR, 26 Dec"
+}

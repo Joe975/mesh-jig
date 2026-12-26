@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": 28.98,
+    "kind": "reported"
+  },
+  "driver": "Antigravity",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 27,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 24312.0
+  },
+  "model": "gemini-4-neon",
+  "notes": [
+    "Patience 3 with two ideation resets; the Gemini quota cut modelling on 13 Dec, and it closed on its plateau when resumed on 26 Dec. Normal and ORM maps, made with Nano Banana outside the run, were applied after modelling. Neon sent back its first passing rig for grazing toes and high arms. Cost is the API list-price equivalent of a subscription run; minutes exclude the break."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6997
+  },
+  "schema_version": 1,
+  "scope": "One 27-evaluation run with its rig.",
+  "title": "Steampunk mech: Gemini 4 Neon High, Antigravity, 20k PBR, 26 Dec"
+}
