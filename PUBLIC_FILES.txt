@@ -1438,6 +1438,11 @@ showcase/explore-mech-fable-api-high-20261112/model-01.glb
 showcase/explore-mech-fable-api-high-20261112/model-02.glb
 showcase/explore-mech-fable-api-high-20261112/release.json
 showcase/explore-mech-fable-api-high-20261112/summary.json
+showcase/explore-mech-gemini-4-neon-high-20261226/README.md
+showcase/explore-mech-gemini-4-neon-high-20261226/model-01.glb
+showcase/explore-mech-gemini-4-neon-high-20261226/outline-front.png
+showcase/explore-mech-gemini-4-neon-high-20261226/release.json
+showcase/explore-mech-gemini-4-neon-high-20261226/summary.json
 showcase/explore-mech-luna-high-20261112/README.md
 showcase/explore-mech-luna-high-20261112/image-01.png
 showcase/explore-mech-luna-high-20261112/model-01.glb
@@ -1866,6 +1871,11 @@ showcase/explore-triceratops-fable-high-20261206/model-01.glb
 showcase/explore-triceratops-fable-high-20261206/outline-front.png
 showcase/explore-triceratops-fable-high-20261206/release.json
 showcase/explore-triceratops-fable-high-20261206/summary.json
+showcase/explore-triceratops-gemini-4-neon-high-20261226/README.md
+showcase/explore-triceratops-gemini-4-neon-high-20261226/model-01.glb
+showcase/explore-triceratops-gemini-4-neon-high-20261226/outline-front.png
+showcase/explore-triceratops-gemini-4-neon-high-20261226/release.json
+showcase/explore-triceratops-gemini-4-neon-high-20261226/summary.json
 showcase/explore-triceratops-haiku-high-20261207/README.md
 showcase/explore-triceratops-haiku-high-20261207/image-01.png
 showcase/explore-triceratops-haiku-high-20261207/model-01.glb
