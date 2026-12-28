@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 34,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 3978.0
+  },
+  "model": "qwen4-35b-a3b",
+  "notes": [
+    "Nine of ten clips pass. Run just misses, stretching to 2.74x against a 2.6x limit. None of 23 rig submissions passed in full. Roar and Bite barely open the mouth."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 0,
+    "numeric_score": 0.6146
+  },
+  "schema_version": 1,
+  "scope": "One 34-evaluation run with its rig.",
+  "title": "Tyrannosaurus rex: Qwen4-35B-A3B High, API, NVFP4"
+}

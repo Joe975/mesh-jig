@@ -922,6 +922,8 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
     neon_label = 'Gemini 4 Neon High, Antigravity'
     astra_label = 'GPT-6.2 Astra High, Codex'
     fable_label = 'Claude Fable 5.2 High, Claude Code'
+    glimmer_local = 'Muse Glimmer 1.5 30B STQ 3.5-bit High, API'
+    qwen_local = 'Qwen4-35B-A3B High, API, NVFP4'
     fable_alias = 'claude-fable-5-2-high-claude-code-with-clearing-clips'
     sol_alias = 'gpt-6-2-sol-high-codex-with-clearing-upgrades'
     for subject, action, attack in (('tyrannosaurus-rex', 'roar', 'bite'), ('triceratops', 'head-toss', 'sweep')):
@@ -978,6 +980,9 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
         if subject == 'triceratops':                    # Neon High again, 10k quads with PBR maps
             expected.append(('Gemini 4 Neon High, Antigravity, 10k PBR, 26 Dec',
                              'showcase/explore-triceratops-gemini-4-neon-high-20261226/model-01.glb'))
+        if subject == 'tyrannosaurus-rex':              # the two local models, 28 Dec
+            expected.append((glimmer_local, 'showcase/explore-tyrannosaurus-rex-muse-glimmer-1-5-30b-stq-3-5-bit-high-20261228/model-01.glb'))
+            expected.append((qwen_local, 'showcase/explore-tyrannosaurus-rex-qwen4-35b-a3b-nvfp4-high-20261228/model-01.glb'))
         for tier in ('Opus', 'Sonnet'):
             expected.append((f'Claude {tier} 5.6 High, Claude Code',
                              f'showcase/explore-{subject}-{tier.lower()}56-high-20261223/model-01.glb'))
@@ -1034,6 +1039,12 @@ def test_dinosaur_gallery_offers_reviewed_animation_sets():
                 assert stages['rig']['submissions'] == 12
                 assert {clip for clip, record in stages['clips'].items() if record['passed']} == {'turn-left', 'turn-right'}
                 assert 'Experimental ten-clip rig' in pick['warning']
+            elif pick['model'] == qwen_local:
+                assert stages['rig']['passed'] is False
+                assert stages['rig']['passing_candidates'] == 0
+                assert stages['rig']['submissions'] == 23
+                assert {clip for clip, record in stages['clips'].items() if not record['passed']} == {'run'}
+                assert 'Run just misses' in pick['warning']
             else:
                 assert stages['rig']['passed'] is True
             assert {name for name, clip in stages['clips'].items() if clip['metrics']['loop']} == clips & {'idle', 'walk', 'run'}
