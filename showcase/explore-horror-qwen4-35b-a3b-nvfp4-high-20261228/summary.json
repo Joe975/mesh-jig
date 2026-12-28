@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 39,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 4074.0
+  },
+  "model": "qwen4-35b-a3b",
+  "notes": [
+    "Both clips pass. Missed the resemblance gate: 0.304 against a 0.4 minimum. The sprint is a short, stiff step, and the legs are straight tubes."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 1,
+    "numeric_score": 0.4216
+  },
+  "schema_version": 1,
+  "scope": "One 39-evaluation run with its rig.",
+  "title": "Six-limbed horror: Qwen4-35B-A3B High, API, NVFP4"
+}

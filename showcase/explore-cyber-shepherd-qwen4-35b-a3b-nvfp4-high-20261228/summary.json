@@ -1,0 +1,32 @@
+{
+  "completed": true,
+  "cost": {
+    "amount_usd": null,
+    "kind": "unavailable"
+  },
+  "driver": "API",
+  "effort": "high",
+  "metrics": {
+    "cache_write_tokens": null,
+    "cached_prompt_tokens": null,
+    "completion_tokens": null,
+    "driver_turns": null,
+    "evaluations": 36,
+    "model_calls": null,
+    "prompt_tokens": null,
+    "reasoning_tokens": null,
+    "runtime_seconds": 7278.0
+  },
+  "model": "qwen4-35b-a3b",
+  "notes": [
+    "All 17 rig submissions failed. Only Idle and Sleep pass. The legs barely move in Walk and Stilt Walk, the arms smear in the faster clips, and Sleep does not lie down."
+  ],
+  "result": {
+    "gates_passed": 0,
+    "gates_total": 1,
+    "numeric_score": 0.4004
+  },
+  "schema_version": 1,
+  "scope": "One 36-evaluation run with its rig.",
+  "title": "Cyber shepherd: Qwen4-35B-A3B High, API, NVFP4, video"
+}
