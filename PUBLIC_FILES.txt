@@ -684,6 +684,16 @@ showcase/explore-cyber-shepherd-astra-video-20261224/model-01.glb
 showcase/explore-cyber-shepherd-astra-video-20261224/outline-front.png
 showcase/explore-cyber-shepherd-astra-video-20261224/release.json
 showcase/explore-cyber-shepherd-astra-video-20261224/summary.json
+showcase/explore-cyber-shepherd-gemini-4-neon-high-text-20261226/README.md
+showcase/explore-cyber-shepherd-gemini-4-neon-high-text-20261226/model-01.glb
+showcase/explore-cyber-shepherd-gemini-4-neon-high-text-20261226/outline-front.png
+showcase/explore-cyber-shepherd-gemini-4-neon-high-text-20261226/release.json
+showcase/explore-cyber-shepherd-gemini-4-neon-high-text-20261226/summary.json
+showcase/explore-cyber-shepherd-gemini-4-neon-high-video-20261226/README.md
+showcase/explore-cyber-shepherd-gemini-4-neon-high-video-20261226/model-01.glb
+showcase/explore-cyber-shepherd-gemini-4-neon-high-video-20261226/outline-front.png
+showcase/explore-cyber-shepherd-gemini-4-neon-high-video-20261226/release.json
+showcase/explore-cyber-shepherd-gemini-4-neon-high-video-20261226/summary.json
 showcase/explore-cyber-shepherd-muse-glimmer-1-5-30b-stq-3-5-bit-high-20261227/README.md
 showcase/explore-cyber-shepherd-muse-glimmer-1-5-30b-stq-3-5-bit-high-20261227/model-01.glb
 showcase/explore-cyber-shepherd-muse-glimmer-1-5-30b-stq-3-5-bit-high-20261227/outline-front.png
